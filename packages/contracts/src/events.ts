@@ -19,6 +19,9 @@ export const DOMAIN_EVENT_TYPES = {
   USER_CREATED: "user.created",
   USER_PROFILE_UPDATED: "user.profile_updated",
   USER_PREFERENCES_UPDATED: "user.preferences_updated",
+  PLATFORM_SETTINGS_UPDATED: "user.platform_settings_updated",
+  EVENT_SETTINGS_UPDATED: "event.settings_updated",
+  NOTIFICATION_PREFERENCES_UPDATED: "notification.preferences_updated",
   USER_ACTIVATED: "user.activated",
   USER_DEACTIVATED: "user.deactivated",
   USER_ROLE_CHANGED: "user.role_changed",
@@ -55,6 +58,7 @@ export const DOMAIN_EVENT_TYPES = {
   EXPORT_DOWNLOADED: "report.export_downloaded",
   FILE_STATUS_CHANGED: "file.status_changed",
   AUDIT_ENTRY_RECORDED: "audit.entry_recorded",
+  AUDIT_EXPORTED: "audit.exported",
 } as const;
 
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[keyof typeof DOMAIN_EVENT_TYPES];

@@ -408,6 +408,9 @@ importers:
       '@wgms/authz':
         specifier: workspace:*
         version: link:../../packages/authz
+      '@wgms/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -634,6 +637,9 @@ importers:
       '@wgms/authz':
         specifier: workspace:*
         version: link:../../packages/authz
+      '@wgms/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@wgms/validation':
         specifier: workspace:*
         version: link:../../packages/validation

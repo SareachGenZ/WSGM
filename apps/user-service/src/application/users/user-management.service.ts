@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
-  DEFAULT_USER_TIMEZONE,
   type CreateUserDto,
   type InternalAuthzSnapshot,
   type ListUsersQueryDto,
@@ -39,9 +38,9 @@ export class UserManagementService {
       displayName: dto.displayName,
       phone: dto.phone ?? null,
       status: dto.status ?? "ACTIVE",
-      locale: dto.locale ?? "en",
-      theme: dto.theme ?? "system",
-      timezone: dto.timezone ?? DEFAULT_USER_TIMEZONE,
+      locale: dto.locale,
+      theme: dto.theme,
+      timezone: dto.timezone,
       actorUserId,
       correlationId,
       now,

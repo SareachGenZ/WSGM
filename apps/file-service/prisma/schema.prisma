@@ -36,6 +36,7 @@ model FileObject {
   checksum     String        @db.VarChar(64)
   generation   String?
   evidenceHold Boolean       @default(false)
+  generatedReport Boolean    @default(false)
   deletedBy    String?       @db.Uuid
   deletionKey  String?       @db.Uuid
   deletedAt    DateTime?     @db.Timestamptz(3)

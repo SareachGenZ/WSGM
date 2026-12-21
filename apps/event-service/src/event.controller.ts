@@ -150,13 +150,18 @@ export class EventController {
       }
       const data = write
         ? await this.details.update(eventId, resource, req.body, actorId, correlationId)
-        : await this.details.read(eventId, resource);
+        : await this.details.read(
+            eventId,
+            resource,
+            snapshot.eventPermissions.includes("settings.event.manage"),
+          );
       if (resource === "metadata" && !write)
         return {
           data,
           correlationId,
           meta: {
             canEdit: snapshot.eventPermissions.includes("events.update"),
+            canReadAudit: snapshot.eventPermissions.includes("audit.read.event"),
             canTransition: !!role && snapshot.eventPermissions.includes("events.transition"),
             archiveReady: false,
           },

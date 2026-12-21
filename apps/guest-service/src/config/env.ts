@@ -11,6 +11,9 @@ const serviceEnvSchema = z.object({
   FILE_SERVICE_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
   INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),
   DATABASE_URL: z.string().url().optional(),
+  BROKER_URL: z.url({ protocol: /^amqps?$/ }).optional(),
+  AUDIT_SERVICE_QUEUE: z.string().trim().min(1).default("wgms.audit.events"),
+  OUTBOX_RELAY_INTERVAL_MS: z.coerce.number().int().min(100).max(60000).default(1000),
 });
 
 export type ServiceEnv = z.infer<typeof serviceEnvSchema>;
@@ -25,6 +28,9 @@ export function parseServiceEnv(
 ): ServiceEnv {
   const parsed = serviceEnvSchema.safeParse({
     NODE_ENV: rawEnv.NODE_ENV,
+    BROKER_URL: rawEnv.BROKER_URL || undefined,
+    AUDIT_SERVICE_QUEUE: rawEnv.AUDIT_SERVICE_QUEUE || undefined,
+    OUTBOX_RELAY_INTERVAL_MS: rawEnv.OUTBOX_RELAY_INTERVAL_MS || undefined,
     HOST: rawEnv.HOST,
     PORT: rawEnv.PORT,
     SERVICE_NAME: rawEnv.SERVICE_NAME,

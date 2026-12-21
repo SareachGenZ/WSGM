@@ -10,7 +10,7 @@ import { accountGateway } from "./gateway";
 
 export type FormResult = { ok: boolean; message: string };
 export type RecoveryFlow = "forgot-password" | "reset-password" | "verify-email";
-type Audience = "public" | "self" | "users.manage" | "roles.manage";
+type Audience = "public" | "self" | "users.manage" | "roles.manage" | "settings.platform.manage";
 type Command = { path: string; method: "PATCH" | "POST" | "PUT" | "DELETE"; body?: object };
 
 async function submit(
@@ -51,7 +51,10 @@ async function submit(
     if (error instanceof z.ZodError)
       return { ok: false, message: "Check the form fields and try again." };
     if (error instanceof WgmsApiError) {
-      if (error.code === "VERSION_CONFLICT")
+      if (
+        error.code === "VERSION_CONFLICT" ||
+        (audience === "settings.platform.manage" && error.status === 409)
+      )
         return {
           ok: false,
           message: "This record changed. Reload the page and review the latest values.",
@@ -122,20 +125,26 @@ export async function saveProfile(id: string | null, f: FormData) {
   );
 }
 export async function savePreferences(f: FormData) {
+  return submit("self", () => preferenceCommand("me/preferences", f), "Preferences saved.");
+}
+export async function savePlatformDefaults(f: FormData) {
   return submit(
-    "self",
-    () => ({
-      method: "PATCH",
-      path: "me/preferences",
-      body: {
-        locale: f.get("locale"),
-        theme: f.get("theme"),
-        timezone: f.get("timezone"),
-        expectedVersion: revision(f),
-      },
-    }),
-    "Preferences saved.",
+    "settings.platform.manage",
+    () => preferenceCommand("admin/settings", f),
+    "Defaults saved for new accounts.",
   );
+}
+function preferenceCommand(path: "me/preferences" | "admin/settings", f: FormData): Command {
+  return {
+    method: "PATCH",
+    path,
+    body: {
+      locale: f.get("locale"),
+      theme: f.get("theme"),
+      timezone: f.get("timezone"),
+      expectedVersion: revision(f),
+    },
+  };
 }
 export async function revokeSession(id: string) {
   return submit(

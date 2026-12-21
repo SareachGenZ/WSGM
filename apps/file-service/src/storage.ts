@@ -14,6 +14,20 @@ export class FileError extends Error {
 export function matchesType(bytes: Buffer, mime: string) {
   const starts = (hex: string) => bytes.subarray(0, hex.length / 2).equals(Buffer.from(hex, "hex"));
   switch (mime) {
+    case "text/csv":
+      return (
+        bytes.subarray(0, 96).toString("utf8").startsWith('\uFEFF"Wedding gift summary","') &&
+        bytes.subarray(-2).toString() === "\r\n" &&
+        !bytes.includes(0)
+      );
+    case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+      return (
+        starts("504b0304") &&
+        bytes.length > 52 &&
+        bytes.subarray(-22, -18).toString("hex") === "504b0506" &&
+        bytes.includes("[Content_Types].xml") &&
+        bytes.includes("xl/worksheets/sheet1.xml")
+      );
     case "image/jpeg":
       return starts("ffd8ff") && bytes.subarray(-2).toString("hex") === "ffd9";
     case "image/png":

@@ -85,6 +85,7 @@ model ReportJob {
   errorCode     String?
   snapshot      ReportSnapshot?
   artifact      ExportArtifact?
+  fileId        String?         @db.Uuid
 
   @@unique([eventId, key])
   @@index([eventId, createdAt])

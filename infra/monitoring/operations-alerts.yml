@@ -1,0 +1,31 @@
+groups:
+  - name: wgms-reporting
+    rules:
+      - alert: ReportingMetricsUnavailable
+        expr: up{job="wgms-reporting"} == 0 or absent(wgms_reporting_stale_total{job="wgms-reporting"})
+        for: 2m
+        labels: { severity: warning, owner: operations }
+        annotations:
+          summary: "Check the private Reporting scrape and dedicated monitor credential."
+      - alert: ReportReconciliationStale
+        expr: increase(wgms_reporting_stale_total{job="wgms-reporting"}[10m]) > 0
+        labels: { severity: warning, owner: operations }
+        annotations:
+          summary: "Check projection lag and reconciliation before relying on reports."
+      - alert: ReportCheckFailed
+        expr: increase(wgms_reporting_failed_total{job="wgms-reporting"}[10m]) > 0
+        labels: { severity: warning, owner: operations }
+        annotations:
+          summary: "Check Reporting database and private reconciliation dependencies."
+  - name: wgms-backup
+    rules:
+      - alert: PostgresBackupFailed
+        expr: wgms_postgres_backup_success{job="wgms-backup"} != 1 or absent(wgms_postgres_backup_success{job="wgms-backup"})
+        labels: { severity: critical, owner: operations }
+        annotations:
+          summary: "Check backup job status and restore the private status feed."
+      - alert: PostgresRecoveryPointExpired
+        expr: time() - wgms_postgres_recovery_point_seconds{job="wgms-backup"} >= 86400 or wgms_postgres_recovery_point_seconds{job="wgms-backup"} > time() or absent(wgms_postgres_recovery_point_seconds{job="wgms-backup"})
+        labels: { severity: critical, owner: operations }
+        annotations:
+          summary: "Verify the latest recoverable PostgreSQL backup against the 24-hour target."

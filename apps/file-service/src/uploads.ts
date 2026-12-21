@@ -135,6 +135,54 @@ export class Uploads implements OnModuleDestroy {
     return null;
   }
 
+  async weddingImages(ctx: Context, id?: string, after?: string) {
+    const { eventId } = ctx;
+    // The internal cover check must not call back into Event.
+    if (id) {
+      const {
+        USER_SERVICE_ORIGIN: userServiceOrigin,
+        INTERNAL_SERVICE_TOKEN: internalServiceToken,
+      } = this.env;
+      if (!userServiceOrigin || !internalServiceToken) throw new FileError(503);
+      const access = await fetchAuthoritativePermissions({
+        userId: ctx.uploaderId,
+        eventId,
+        correlationId: ctx.correlationId,
+        userServiceOrigin,
+        internalServiceToken,
+      });
+      if (
+        !access?.isActive ||
+        access.userId !== ctx.uploaderId ||
+        !access.hasEventAccess ||
+        !["events.update", "files.download", "events.read"].every((p) =>
+          access.eventPermissions.includes(p),
+        )
+      )
+        throw new FileError(403);
+    } else await this.authorize(ctx, { ownerType: "EVENT", ownerId: eventId }, "download");
+    const rows = await this.db.fileObject.findMany({
+      where: {
+        eventId,
+        ownerType: "EVENT",
+        ownerId: eventId,
+        status: "READY",
+        generation: { not: null },
+        expiresAt: null,
+        mimeType: { in: ["image/jpeg", "image/png", "image/webp"] },
+        id: id ?? (after ? { gt: after } : undefined),
+      },
+      select: { id: true, eventId: true },
+      orderBy: { id: "asc" },
+      take: id ? 1 : 13,
+    });
+    if (id) {
+      if (!rows[0]) throw new FileError(404);
+      return rows[0];
+    }
+    return { eventId, images: rows.slice(0, 12), next: rows.length > 12 ? rows[11]?.id : null };
+  }
+
   async create(ctx: Context, key: string, input: z.infer<typeof requestSchema>) {
     if (!this.env.GCS_TOKEN_FILE) throw new FileError(503);
     const { eventId, uploaderId } = ctx;

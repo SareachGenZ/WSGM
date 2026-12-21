@@ -8,10 +8,13 @@ const serviceEnvSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug"]).default("info"),
   DATABASE_URL: z.string().url().optional(),
   INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),
+  REPORTING_MONITOR_TOKEN: z.string().min(32).optional(),
   USER_SERVICE_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
   EVENT_SERVICE_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
   GUEST_SERVICE_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
   GIFT_SERVICE_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
+  FILE_SERVICE_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
+  REPORT_FILE_TOKEN: z.string().min(32).optional(),
   BROKER_URL: z.url({ protocol: /^amqps?$/ }).optional(),
   AUDIT_SERVICE_QUEUE: z.string().min(1).default("wgms.audit.events"),
 });
@@ -34,10 +37,13 @@ export function parseServiceEnv(
     LOG_LEVEL: rawEnv.LOG_LEVEL,
     DATABASE_URL: rawEnv.DATABASE_URL ?? rawEnv.REPORTING_DATABASE_URL,
     INTERNAL_SERVICE_TOKEN: rawEnv.INTERNAL_SERVICE_TOKEN || undefined,
+    REPORTING_MONITOR_TOKEN: rawEnv.REPORTING_MONITOR_TOKEN || undefined,
     USER_SERVICE_ORIGIN: rawEnv.USER_SERVICE_ORIGIN || undefined,
     EVENT_SERVICE_ORIGIN: rawEnv.EVENT_SERVICE_ORIGIN || undefined,
     GUEST_SERVICE_ORIGIN: rawEnv.GUEST_SERVICE_ORIGIN || undefined,
     GIFT_SERVICE_ORIGIN: rawEnv.GIFT_SERVICE_ORIGIN || undefined,
+    FILE_SERVICE_ORIGIN: rawEnv.FILE_SERVICE_ORIGIN || undefined,
+    REPORT_FILE_TOKEN: rawEnv.REPORT_FILE_TOKEN || undefined,
     BROKER_URL: rawEnv.BROKER_URL || undefined,
     AUDIT_SERVICE_QUEUE: rawEnv.AUDIT_SERVICE_QUEUE,
   });
@@ -47,5 +53,16 @@ export function parseServiceEnv(
   if (parsed.data.NODE_ENV === "production" && !parsed.data.DATABASE_URL) {
     throw new Error("DATABASE_URL is required in production for reporting-service");
   }
-  return parsed.data;
+  const env = parsed.data;
+  if (
+    env.REPORTING_MONITOR_TOKEN &&
+    [env.INTERNAL_SERVICE_TOKEN, env.REPORT_FILE_TOKEN].includes(env.REPORTING_MONITOR_TOKEN)
+  )
+    throw new Error("Use a dedicated Reporting monitoring token");
+  if (
+    env.REPORT_FILE_TOKEN &&
+    (!env.FILE_SERVICE_ORIGIN || env.REPORT_FILE_TOKEN === env.INTERNAL_SERVICE_TOKEN)
+  )
+    throw new Error("Use a dedicated report file token and private File origin");
+  return env;
 }

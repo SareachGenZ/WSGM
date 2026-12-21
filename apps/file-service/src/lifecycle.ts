@@ -80,16 +80,20 @@ export class FileLifecycle implements OnModuleInit, OnModuleDestroy {
     @Inject(PrivateStorage) private readonly storage: PrivateStorage,
   ) {}
   private async resource(ctx: Context, id: string, action: "download" | "delete") {
-    const file = await this.uploads.db.fileObject.findFirst({
+    let file = await this.uploads.db.fileObject.findFirst({
       where: { id, eventId: ctx.eventId },
       include: { intent: { select: { expiresAt: true } } },
     });
-    if (!file) throw new FileError(404);
-    // A pre-submission gift is private to its uploader. Reporting also checks the job requester.
-    if (action === "download" && file.ownerType === "GIFT" && ctx.uploaderId !== file.uploaderId)
-      throw new FileError(404);
+    if (!file || file.generatedReport) throw new FileError(404);
     const deadline = await this.uploads.authorize(ctx, file, action);
     if (action === "download") {
+      if (file.ownerType === "GIFT") {
+        if (file.evidenceHold) {
+          await this.confirmAttachment(ctx, id);
+          // The one-hour deadline applies only to the submission intent.
+          file = { ...file, expiresAt: null };
+        } else if (ctx.uploaderId !== file.uploaderId) throw new FileError(404);
+      }
       if (
         ["DELETED", "EXPIRED"].includes(file.status) ||
         (file.expiresAt && file.expiresAt.getTime() <= Date.now())
@@ -98,6 +102,25 @@ export class FileLifecycle implements OnModuleInit, OnModuleDestroy {
       if (file.status !== "READY" || !file.generation) throw new FileError(409);
     }
     return { file, deadline };
+  }
+  private async confirmAttachment(ctx: Context, id: string) {
+    const { GIFT_SERVICE_ORIGIN: origin, INTERNAL_SERVICE_TOKEN: token } = this.env;
+    if (!origin || !token) throw new FileError(503);
+    const url = new URL("/internal/events/" + ctx.eventId + "/gifts/attachments/" + id, origin);
+    const response = await fetch(url, {
+      headers: {
+        authorization: "Bearer " + token,
+        "x-actor-id": ctx.uploaderId,
+        "x-correlation-id": ctx.correlationId,
+      },
+      signal: AbortSignal.timeout(2500),
+      redirect: "error",
+      cache: "no-store",
+    });
+    if ([403, 404].includes(response.status)) throw new FileError(404);
+    if (!response.ok) throw new FileError(503);
+    const data = (await response.json())?.data;
+    if (data?.eventId !== ctx.eventId || data.fileId !== id) throw new FileError(404);
   }
   async link(ctx: Context, id: string) {
     const { file, deadline } = await this.resource(ctx, id, "download");

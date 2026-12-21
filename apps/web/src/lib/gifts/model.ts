@@ -1,6 +1,6 @@
 import type { CreateGiftRequest, GiftSummaryDto } from "@wgms/contracts";
 import { z } from "zod";
-export type Gift = GiftSummaryDto & { categoryName?: string | null };
+export type Gift = GiftSummaryDto & { categoryName?: string | null; fileIds?: string[] };
 export type GiftPage = {
   data: Gift[];
   meta: { nextCursor: string | null; canSubmit: boolean; pendingCorrectionGiftIds?: string[] };

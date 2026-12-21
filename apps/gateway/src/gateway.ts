@@ -33,7 +33,11 @@ export function configureGateway(app: INestApplication, env: ServiceEnv) {
     });
 
     const path = req.url?.split("?")[0];
-    if (req.method !== "GET" || (path !== "/metrics" && path !== "/api/v1/health/auth/ready")) {
+    const audit = path === "/api/v1/health/audit/ready";
+    if (
+      req.method !== "GET" ||
+      (path !== "/metrics" && !audit && path !== "/api/v1/health/auth/ready")
+    ) {
       return next();
     }
     res.setHeader("cache-control", "no-store");
@@ -45,9 +49,10 @@ export function configureGateway(app: INestApplication, env: ServiceEnv) {
       res.end(`wgms_gateway_requests_total ${requests}\nwgms_gateway_errors_total ${errors}\n`);
       return;
     }
-    if (env.AUTH_SERVICE_ORIGIN) {
+    const origin = audit ? env.AUDIT_SERVICE_ORIGIN : env.AUTH_SERVICE_ORIGIN;
+    if (origin) {
       try {
-        const upstream = await fetch(new URL("/health/ready", env.AUTH_SERVICE_ORIGIN), {
+        const upstream = await fetch(new URL("/health/ready", origin), {
           headers: { [header]: id },
           redirect: "error",
           signal: AbortSignal.timeout(2000),
@@ -63,7 +68,7 @@ export function configureGateway(app: INestApplication, env: ServiceEnv) {
           res.setHeader("content-type", "application/json");
           res.end(
             JSON.stringify({
-              data: { service: "auth-service", status: "ready" },
+              data: { service: audit ? "audit-service" : "auth-service", status: "ready" },
               correlationId: id,
             }),
           );

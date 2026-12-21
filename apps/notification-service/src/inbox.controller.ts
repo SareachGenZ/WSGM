@@ -99,13 +99,16 @@ export class InboxController {
         const input = preference.safeParse(req.body).data;
         if (!input) throw new InboxError(422);
         return {
-          data: await this.inbox.change(userId, key, { action, input }, access),
+          data: await this.inbox.change(userId, key, { action, input }, access, correlationId),
           correlationId,
         };
       }
       z.strictObject({}).optional().parse(req.body);
       const command = action === "read" ? { action, id: uuid.parse(rawId) } : { action };
-      return { data: await this.inbox.change(userId, key, command, access), correlationId };
+      return {
+        data: await this.inbox.change(userId, key, command, access, correlationId),
+        correlationId,
+      };
     } catch (error) {
       const status =
         error instanceof InboxError ? error.status : error instanceof z.ZodError ? 400 : 503;

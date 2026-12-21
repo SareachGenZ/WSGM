@@ -106,7 +106,7 @@ function extractPartitionFromHtml(html) {
   return escaped?.[1] ?? null;
 }
 
-async function main() {
+async function main(relays) {
   const authUrl = requireRuntimeUrl("auth");
   const userUrl = requireRuntimeUrl("user");
   const eventUrl = requireRuntimeUrl("event");
@@ -235,6 +235,8 @@ async function main() {
     const guestOrigin = `http://127.0.0.1:${guestPort}`;
     const gatewayOrigin = `http://127.0.0.1:${gatewayPort}`;
     const webOrigin = `http://127.0.0.1:${webPort}`;
+    const filePort = process.env.WGMS_TEST_FILE_URL ? await reservePort() : 0;
+    const fileOrigin = filePort ? "http://127.0.0.1:" + filePort : "";
 
     spawned.push(
       startProcess(
@@ -248,6 +250,7 @@ async function main() {
           SERVICE_NAME: "user-service",
           LOG_LEVEL: "warn",
           USER_DATABASE_URL: userUrl,
+          BROKER_URL: relays?.url ?? "",
           EVENT_SERVICE_ORIGIN: eventOrigin,
           INTERNAL_SERVICE_TOKEN: internalToken,
         },
@@ -281,6 +284,9 @@ async function main() {
           SERVICE_NAME: "event-service",
           LOG_LEVEL: "warn",
           EVENT_DATABASE_URL: eventUrl,
+          BROKER_URL: relays?.url ?? "",
+          AUDIT_SERVICE_QUEUE: relays?.queue,
+          FILE_SERVICE_ORIGIN: fileOrigin,
           USER_SERVICE_ORIGIN: userOrigin,
           INTERNAL_SERVICE_TOKEN: internalToken,
         },
@@ -296,6 +302,8 @@ async function main() {
           SERVICE_NAME: "guest-service",
           LOG_LEVEL: "warn",
           GUEST_DATABASE_URL: guestUrl,
+          BROKER_URL: relays?.url ?? "",
+          AUDIT_SERVICE_QUEUE: relays?.queue,
           USER_SERVICE_ORIGIN: userOrigin,
           EVENT_SERVICE_ORIGIN: eventOrigin,
           INTERNAL_SERVICE_TOKEN: internalToken,
@@ -337,6 +345,8 @@ async function main() {
           GUEST_SERVICE_ORIGIN: guestOrigin,
           COLLECTION_SERVICE_ORIGIN: "http://127.0.0.1:" + collectionPort,
           GIFT_SERVICE_ORIGIN: "http://127.0.0.1:" + giftPort,
+          FILE_SERVICE_ORIGIN: name === "gift" ? fileOrigin : "",
+          REPORT_FILE_TOKEN: "",
         });
         spawned.push(proc);
         const origin = "http://127.0.0.1:" + port;
@@ -347,15 +357,18 @@ async function main() {
       }
     }
     let invitationOrigin, auditOrigin;
-    const broker = process.env.WGMS_TEST_BROKER_URL;
-    const auditQueue = "wgms.audit.rsvp." + randomUUID();
+    const broker = relays?.url ?? process.env.WGMS_TEST_BROKER_URL;
+    const auditQueue = relays?.queue ?? "wgms.audit.rsvp." + randomUUID();
     if (broker) {
       const url = new URL(broker);
       assert.equal(url.protocol, "amqp:");
       assert.equal(url.hostname, "127.0.0.1");
       assert.equal(url.username, "wgms_local");
     }
-    if (broker && process.env.WGMS_TEST_INVITATION_URL) {
+    const testAudit = process.argv.includes("--audit");
+    const monitorToken = randomUUID(),
+      gatewayMonitor = randomUUID();
+    if (relays || testAudit || (broker && process.env.WGMS_TEST_INVITATION_URL)) {
       const port = await reservePort();
       const cwd = resolve("apps/audit-service");
       const proc = startProcess("audit", cwd, [resolve(cwd, "dist/main.js")], {
@@ -364,7 +377,8 @@ async function main() {
         PORT: String(port),
         INTERNAL_SERVICE_TOKEN: internalToken,
         USER_SERVICE_ORIGIN: userOrigin,
-        BROKER_URL: broker,
+        BROKER_URL: broker ?? "",
+        AUDIT_MONITOR_TOKEN: monitorToken,
         AUDIT_SERVICE_QUEUE: auditQueue,
         AUDIT_DATABASE_URL: requireRuntimeUrl("audit"),
       });
@@ -372,6 +386,8 @@ async function main() {
       auditOrigin = "http://127.0.0.1:" + port;
       await waitForReady(proc, auditOrigin + "/health/ready");
     }
+    const mailTest = process.argv.includes("--guest-mail"),
+      mailToken = randomUUID();
     if (process.env.WGMS_TEST_INVITATION_URL) {
       const port = await reservePort();
       const cwd = resolve("apps/invitation-service");
@@ -386,6 +402,8 @@ async function main() {
         BROKER_URL: broker ?? "",
         AUDIT_SERVICE_QUEUE: auditQueue,
         INVITATION_DATABASE_URL: requireRuntimeUrl("invitation"),
+        INVITATION_EMAIL_ENABLED: mailTest ? "true" : "false",
+        INVITATION_DELIVERY_TOKEN: mailToken,
       });
       spawned.push(proc);
       invitationOrigin = "http://127.0.0.1:" + port;
@@ -418,6 +436,8 @@ async function main() {
     if (process.env.WGMS_TEST_FILE_URL) {
       const { startFiles } = await import("./verify-s10-01.mjs");
       files = await startFiles({
+        port: filePort,
+        giftOrigin,
         url: requireRuntimeUrl("file"),
         userOrigin,
         eventOrigin,
@@ -442,6 +462,7 @@ async function main() {
         GIFT_SERVICE_ORIGIN: giftOrigin,
         FILE_SERVICE_ORIGIN: files?.origin ?? "",
         AUDIT_SERVICE_ORIGIN: auditOrigin,
+        GATEWAY_MONITOR_TOKEN: gatewayMonitor,
         NOTIFICATION_SERVICE_ORIGIN: notificationOrigin,
         RESEND_WEBHOOK_ENABLED: notificationOrigin ? "true" : "false",
         INVITATION_SERVICE_ORIGIN: invitationOrigin,
@@ -545,6 +566,86 @@ async function main() {
       await refresh(sessions[key]);
     }
 
+    if (relays) {
+      await relays.verify({
+        userPrisma,
+        notificationUrl: requireRuntimeUrl("notification"),
+        api,
+        tok,
+        ids,
+        evA,
+        evB,
+        eventUrl,
+        guestPrisma,
+        auditOrigin,
+        monitorToken,
+        auditUrl: requireRuntimeUrl("audit"),
+      });
+      return;
+    }
+    if (testAudit) {
+      const { verifyAudit } = await import("./verify-s10-06.mjs");
+      await verifyAudit({
+        webOrigin,
+        loginWeb: async (key) =>
+          formatCookieJar(await signInWeb(webOrigin, emails[ids[key]], password)),
+        extractPartitionFromHtml,
+        api,
+        ids,
+        tok,
+        evA,
+        evB,
+        auditOrigin,
+        internalToken,
+        monitorToken,
+        gatewayMonitor,
+      });
+      return;
+    }
+    if (process.argv.includes("--settings")) {
+      const { verifySettings } = await import("./settings-fixture.mjs");
+      await verifySettings({
+        api,
+        tok,
+        ids,
+        evA,
+        evB,
+        userPrisma,
+        userOrigin,
+        internalToken,
+        eventUrl,
+        notificationUrl: requireRuntimeUrl("notification"),
+      });
+      if (process.env.WGMS_TEST_CHROME) {
+        const { verifySettingsScreens } = await import("./verify-s10-05-browser.mjs");
+        const loginWeb = async (key) =>
+          formatCookieJar(await signInWeb(webOrigin, emails[ids[key]], password));
+        await verifySettingsScreens({ webOrigin, loginWeb, evA, api, tok });
+      }
+      return;
+    }
+    if (mailTest) {
+      const { verifyGuestMail } = await import("./verify-guest-mail.mjs");
+      await verifyGuestMail({
+        api,
+        tok,
+        ids,
+        evA,
+        guestPrisma,
+        userPrisma,
+        guestOrigin,
+        eventOrigin,
+        userOrigin,
+        invitationOrigin,
+        gatewayOrigin,
+        internalToken,
+        mailToken,
+        webhookSecret,
+        notificationUrl: requireRuntimeUrl("notification"),
+        invitationUrl: requireRuntimeUrl("invitation"),
+      });
+      return;
+    }
     if (notificationOrigin) {
       const { verifyInbox } = await import("./verify-s9-04.mjs");
       await verifyInbox({
@@ -820,6 +921,10 @@ async function main() {
     if (reportingOrigin) {
       const { verifyReportWeb } = await import("./verify-s8-04.mjs");
       await verifyReportWeb({ webOrigin, evA, guestId: g1.id, webOwnerA, webCollector, webViewer });
+      if (files && process.env.WGMS_TEST_FILE_CHROME) {
+        const { checkFilePages } = await import("./verify-s10-03-browser.mjs");
+        await checkFilePages({ webOrigin, evA, webOwnerA, webCollector, files });
+      }
       if (broker && notificationProcess) {
         const { verifyGiftOutage } = await import("./verify-s9-08.mjs");
         // Leave the durable queue in place and resume with a manually driven worker.
@@ -867,7 +972,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+const run = process.argv.includes("--relays")
+  ? import("./verify-event-guest-relays.mjs").then(({ withBroker }) => withBroker(main))
+  : main();
+run.catch((error) => {
   console.error(error);
   process.exit(1);
 });

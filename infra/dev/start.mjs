@@ -5,9 +5,8 @@ import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import { seedAdmin } from "./admin.mjs";
+import { communicationsEnv, services } from "./services.mjs";
 
-const services =
-  "auth user event guest invitation gift collection reporting notification file audit".split(" ");
 const host = "127.0.0.1";
 const origin = (port) => `http://${host}:${port}`;
 const randomSecret = () => randomBytes(32).toString("hex");
@@ -144,17 +143,29 @@ async function main() {
   pnpm("--filter", "!@wgms/web", "-r", "run", "build");
   await seedAdmin(urls.auth, urls.user);
   const internal = { INTERNAL_SERVICE_TOKEN: randomSecret(), USER_SERVICE_ORIGIN: origin(4002) };
+  const communications = communicationsEnv(origin, internal, broker.href);
   const issuer = { JWT_ISSUER: origin(4001), JWT_AUDIENCE: "wgms-api" };
   const signingKey = generateKeyPairSync("ed25519").privateKey.export({
     type: "pkcs8",
     format: "pem",
   });
   for (const [i, service] of services.entries()) {
-    const env = { [service.toUpperCase() + "_DATABASE_URL"]: urls[service] };
-    if (["auth", "user", "audit"].includes(service))
+    const env = {
+      [service.toUpperCase() + "_DATABASE_URL"]: urls[service],
+      ...communications[service],
+    };
+    if (["auth", "user", "event", "guest", "audit"].includes(service))
       Object.assign(env, internal, { BROKER_URL: broker.href });
     if (service === "user") Object.assign(env, { EVENT_SERVICE_ORIGIN: origin(4003) });
-    if (service === "event") Object.assign(env, internal);
+    if (service === "event") Object.assign(env, internal, { FILE_SERVICE_ORIGIN: origin(4010) });
+    if (service === "file")
+      Object.assign(env, internal, {
+        EVENT_SERVICE_ORIGIN: origin(4003),
+        GUEST_SERVICE_ORIGIN: origin(4004),
+        REPORTING_SERVICE_ORIGIN: origin(4008),
+        GIFT_SERVICE_ORIGIN: origin(4006),
+        FILE_DOWNLOAD_SECRET: randomSecret(),
+      });
     if (service === "reporting")
       Object.assign(env, internal, {
         EVENT_SERVICE_ORIGIN: origin(4003),
@@ -174,6 +185,7 @@ async function main() {
         EVENT_SERVICE_ORIGIN: origin(4003),
         GUEST_SERVICE_ORIGIN: origin(4004),
         COLLECTION_SERVICE_ORIGIN: origin(4007),
+        FILE_SERVICE_ORIGIN: origin(4010),
       });
     if (service === "guest") Object.assign(env, internal, { EVENT_SERVICE_ORIGIN: origin(4003) });
     if (service === "auth") Object.assign(env, issuer, { JWT_SIGNING_PRIVATE_KEY_PEM: signingKey });
@@ -189,12 +201,14 @@ async function main() {
     console.warn("Owner recovery incomplete. Pending weddings remain hidden.");
   start("gateway", 4000, {
     ...internal,
+    ...communications.gateway,
     ...issuer,
     AUTH_SERVICE_ORIGIN: origin(4001),
     EVENT_SERVICE_ORIGIN: origin(4003),
     GUEST_SERVICE_ORIGIN: origin(4004),
     GIFT_SERVICE_ORIGIN: origin(4006),
     COLLECTION_SERVICE_ORIGIN: origin(4007),
+    FILE_SERVICE_ORIGIN: origin(4010),
     AUDIT_SERVICE_ORIGIN: origin(4011),
     REPORTING_SERVICE_ORIGIN: origin(4008),
     JWKS_URL: origin(4001) + "/.well-known/jwks.json",

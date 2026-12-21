@@ -177,6 +177,10 @@ function classifyAuthenticatedRoute(method: string, pathname: string): RoutePoli
     return { scope: "PLATFORM", requiredPermission: "roles.manage", upstream: "user" };
   }
 
+  if (["GET", "PATCH"].includes(upperMethod) && pathname === "/admin/settings") {
+    return { scope: "PLATFORM", requiredPermission: "settings.platform.manage", upstream: "user" };
+  }
+
   if (upperMethod === "GET" && pathname === "/admin/audit-logs") {
     return { scope: "PLATFORM", requiredPermission: "audit.read.platform", upstream: "audit" };
   }
@@ -322,6 +326,7 @@ function classifyAuthenticatedRoute(method: string, pathname: string): RoutePoli
     )
       return { scope: "EVENT", routeEventId, requiredPermission: "files.upload", upstream: "file" };
     if (
+      (upperMethod === "GET" && subPath === "/files/images") ||
       (upperMethod === "POST" && /^\/files\/[a-f0-9-]{36}\/download$/i.test(subPath)) ||
       (upperMethod === "GET" && /^\/files\/[a-f0-9-]{36}\/content$/i.test(subPath))
     )
@@ -911,6 +916,8 @@ export class GatewayProxyService {
       responseHeaders["cache-control"] = cacheControl;
     }
     const contentDisposition = upstreamResponse.headers.get("content-disposition");
+    const more = upstreamResponse.headers.get("x-audit-has-more");
+    if (more === "true" || more === "false") responseHeaders["x-audit-has-more"] = more;
     if (contentDisposition) {
       responseHeaders["content-disposition"] = contentDisposition;
     }

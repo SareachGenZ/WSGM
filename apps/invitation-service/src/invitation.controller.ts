@@ -159,10 +159,12 @@ export class InvitationController {
             id: z.literal(guestId),
             eventId: z.literal(eventId),
             archivedAt: z.string().nullable(),
+            version: z.int().positive(),
           })
           .safeParse(await read(guests, "/guests/" + guestId)).data;
         if (!guest) throw new Failure(503);
         if (guest.archivedAt) throw new Failure(409);
+        return guest.version;
       };
       if (action === "history" && id) {
         const { after } = z.strictObject({ after: uuid.optional() }).parse(req.query);
@@ -204,7 +206,9 @@ export class InvitationController {
           id,
           key,
           req.body,
-          validateGuest,
+          async (guestId) => {
+            await validateGuest(guestId);
+          },
         );
         return { data, correlationId };
       }

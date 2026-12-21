@@ -10,6 +10,7 @@ export const USER_THEMES = ["light", "dark", "system"] as const;
 export type UserTheme = (typeof USER_THEMES)[number];
 
 export const DEFAULT_USER_TIMEZONE = "Asia/Phnom_Penh" as const;
+export const PLATFORM_SETTINGS_ID = "9c332fa1-541c-4c00-b892-773c8b0f2358";
 
 const PHONE_REGEX = /^\+?[0-9\s\-()]{7,24}$/;
 
@@ -22,7 +23,7 @@ function hasControlCharacter(value: string): boolean {
 }
 
 export function isValidIanaTimezone(value: string): boolean {
-  if (typeof value !== "string" || value.trim().length === 0 || value.length > 64) {
+  if (typeof value !== "string" || !/^[A-Za-z]/.test(value) || value.length > 64) {
     return false;
   }
   try {
@@ -85,7 +86,7 @@ export const updatePreferencesSchema = z
     locale: z.enum(USER_LOCALES).optional(),
     theme: z.enum(USER_THEMES).optional(),
     timezone: timezoneSchema.optional(),
-    expectedVersion: z.number().int().positive(),
+    expectedVersion: z.int().positive().max(2147483646),
   })
   .strict()
   .refine(

@@ -30,6 +30,7 @@ import {
   UserVersionConflictError,
 } from "../../domain/users/user.entity.js";
 import { UserManagementService } from "../../application/users/user-management.service.js";
+import { PlatformSettingsService } from "../../application/users/platform-settings.service.js";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -132,6 +133,75 @@ function mapDomainError(error: unknown, correlationId: string): HttpException {
     return buildErrorException(422, "VALIDATION_ERROR", error.message, correlationId);
   }
   return buildErrorException(503, "SERVICE_UNAVAILABLE", "Service unavailable", correlationId);
+}
+
+@Controller("admin/settings")
+export class PlatformSettingsController {
+  constructor(
+    @Inject(SERVICE_ENV_TOKEN) private readonly env: ServiceEnv,
+    @Inject(RbacService) private readonly rbac: RbacService,
+    @Inject(PlatformSettingsService) private readonly settings: PlatformSettingsService,
+  ) {}
+
+  @Get()
+  @Header("cache-control", "private, no-store")
+  read(
+    @Headers() headers: Record<string, string | undefined>,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.handle(headers, query, null);
+  }
+
+  @Patch()
+  @Header("cache-control", "private, no-store")
+  update(
+    @Headers() headers: Record<string, string | undefined>,
+    @Query() query: Record<string, unknown>,
+    @Body() body: unknown,
+  ) {
+    return this.handle(headers, query, { body });
+  }
+
+  private async handle(
+    headers: Record<string, string | undefined>,
+    query: Record<string, unknown>,
+    write: { body: unknown } | null,
+  ) {
+    const correlationId = resolveCorrelationId(headers["x-correlation-id"]);
+    const { userId } = requireActorContext(
+      this.env,
+      headers.authorization,
+      headers["x-actor-id"],
+      correlationId,
+    );
+    try {
+      const access = await this.rbac.getEffectivePermissions(userId);
+      if (
+        !access?.isActive ||
+        access.userId !== userId ||
+        !access.platformPermissions.includes("settings.platform.manage")
+      )
+        throw buildErrorException(403, "FORBIDDEN", "Platform settings denied", correlationId);
+      if (Object.keys(query).length)
+        throw buildErrorException(400, "BAD_REQUEST", "Unexpected query", correlationId);
+      if (!write) return { data: await this.settings.read(), correlationId };
+      const parsed = updatePreferencesSchema.safeParse(write.body);
+      if (!parsed.success)
+        throw buildErrorException(
+          422,
+          "VALIDATION_ERROR",
+          "Invalid platform defaults",
+          correlationId,
+        );
+      return {
+        data: await this.settings.update(userId, correlationId, parsed.data),
+        correlationId,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw mapDomainError(error, correlationId);
+    }
+  }
 }
 
 /**

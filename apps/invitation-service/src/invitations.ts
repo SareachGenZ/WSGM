@@ -70,7 +70,7 @@ async function emit(
 @Injectable()
 export class Invitations implements OnModuleDestroy {
   readonly db: PrismaClient;
-  constructor(@Inject(SERVICE_ENV_TOKEN) env: ServiceEnv) {
+  constructor(@Inject(SERVICE_ENV_TOKEN) private readonly env: ServiceEnv) {
     this.db = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
   }
   async onModuleDestroy() {
@@ -148,7 +148,7 @@ export class Invitations implements OnModuleDestroy {
       select: fields,
     });
   }
-  async execute(ctx: Context, c: Command, validateGuest: (id: string) => Promise<void>) {
+  async execute(ctx: Context, c: Command, validateGuest: (id: string) => Promise<number | void>) {
     const { eventId, actorId } = ctx;
     const scope = { eventId, actorId, key: c.key };
     const requestHash = digest(JSON.stringify(c));
@@ -165,7 +165,7 @@ export class Invitations implements OnModuleDestroy {
     const current = c.id ? await this.one(eventId, c.id) : null;
     const guestId = current?.guestId ?? c.guestId;
     if (!guestId) throw new Failure(422);
-    if (c.action !== "cancel") await validateGuest(guestId);
+    const guestVersion = c.action !== "cancel" ? await validateGuest(guestId) : undefined;
     const issuing = c.action === "create" || c.action === "rotate-reference";
     const reference = issuing ? newReference() : undefined;
     const expiresAt = c.expiresAt ? new Date(c.expiresAt) : c.expiresAt;
@@ -218,8 +218,18 @@ export class Invitations implements OnModuleDestroy {
               data: { status: "CANCELLED" },
             });
           if (queue) {
+            const dispatch = this.env.INVITATION_EMAIL_ENABLED === "true";
+            if (dispatch && !guestVersion) throw new Failure(503);
             const delivery = await tx.invitationDelivery.create({
               data: {
+                ...(dispatch
+                  ? {
+                      actorId,
+                      correlationId: ctx.correlationId,
+                      guestVersion: guestVersion || undefined,
+                      nextAttemptAt: now,
+                    }
+                  : {}),
                 eventId,
                 invitationId: id,
                 attempt: (current.deliveries[0]?.attempt ?? 0) + 1,
@@ -267,6 +277,7 @@ export class Invitations implements OnModuleDestroy {
     deliveryId: string,
     status: "SENT" | "DELIVERED" | "VIEWED" | "FAILED",
     providerMessageId?: string,
+    worker?: { leaseId: string; failureCode?: string },
   ) {
     const allowed: Record<typeof status, DeliveryStatus[]> = {
       SENT: ["QUEUED"],
@@ -286,7 +297,7 @@ export class Invitations implements OnModuleDestroy {
         !last ||
         last.id !== deliveryId ||
         last.status !== row.deliverySummaryStatus ||
-        (row.expiresAt && row.expiresAt <= new Date())
+        (!worker && row.expiresAt && row.expiresAt <= new Date())
       )
         throw new Failure(409);
       if (last.status === status) return;
@@ -296,10 +307,21 @@ export class Invitations implements OnModuleDestroy {
         data: { version: { increment: 1 }, deliverySummaryStatus: status },
       });
       if (!changed.count) throw new Failure(409);
-      await tx.invitationDelivery.update({
-        where: { id: deliveryId },
-        data: { status, providerMessageId },
+      const outcome = await tx.invitationDelivery.updateMany({
+        where: {
+          id: deliveryId,
+          ...(worker ? { leaseId: worker.leaseId, leaseUntil: { gt: new Date() } } : {}),
+        },
+        data: {
+          status,
+          providerMessageId,
+          leaseId: null,
+          leaseUntil: null,
+          nextAttemptAt: worker && status === "SENT" ? new Date() : null,
+          failureCode: worker?.failureCode ?? null,
+        },
       });
+      if (!outcome.count) throw new Failure(409);
       await emit(tx, ctx, id, row.version + 1, status.toLowerCase(), deliveryId);
     });
   }

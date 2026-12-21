@@ -19,6 +19,11 @@ it("bounds the declared size and accepts only the approved content types", () =>
     { sizeBytes: base.sizeBytes + 1 },
     { sizeBytes: 1.5 },
     { mimeType: "image/svg+xml" },
+    { ownerType: "REPORT", mimeType: "text/csv" },
+    {
+      ownerType: "REPORT",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    },
     { checksum: "bad" },
     { ownerType: "USER" },
     { objectKey: "uploads/other" },

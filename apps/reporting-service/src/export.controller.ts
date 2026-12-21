@@ -6,6 +6,7 @@ import {
   Header,
   Headers,
   HttpCode,
+  HttpException,
   Inject,
   Param,
   Post,
@@ -20,6 +21,7 @@ import { ReportReader } from "./summary.controller.js";
 import { filtersSchema } from "./summary.js";
 import { auditExport } from "./export-worker.js";
 import { mediaTypes, type Format } from "./export-formats.js";
+import { exportsEnabled, ReportFiles } from "./report-files.js";
 
 type RequestHeaders = Record<string, string | undefined>;
 const request = z.strictObject({
@@ -58,8 +60,7 @@ export class ExportController {
   private async access(rawId: string, headers: RequestHeaders, query: unknown) {
     const context = await this.reader.authorize(rawId, headers, "export");
     if (!z.strictObject({}).safeParse(query).success) throw context.fail(400, "BAD_REQUEST");
-    // D10 private fixture adapter only. Production requires File service integration.
-    if (this.env.NODE_ENV === "production" || !this.env.DATABASE_URL) throw context.unavailable();
+    if (!exportsEnabled(this.env)) throw context.unavailable();
     return context;
   }
 
@@ -151,22 +152,46 @@ export class ExportController {
       query,
     );
     if (!z.uuid().safeParse(id).success) throw fail(404, "NOT_FOUND");
-    const file = await this.database
-      .get()
+    const db = this.database.get();
+    const scope = { id, eventId, requestedBy: actorId, status: "SUCCEEDED" as const };
+    const job = await db.reportJob
+      .findFirst({
+        where: { ...scope, expiresAt: { gt: new Date() } },
+        include: { artifact: this.env.NODE_ENV !== "production" },
+      })
+      .catch(() => {
+        throw unavailable();
+      });
+    if (!job) throw fail(404, "NOT_FOUND");
+    // Never perform network I/O inside the audit transaction.
+    const content = job.fileId
+      ? await new ReportFiles(this.env, job, correlationId)
+          .read(job.fileId)
+          .catch((error: unknown) => {
+            if (error instanceof HttpException && error.getStatus() === 403)
+              throw fail(403, "FORBIDDEN");
+            if (error instanceof HttpException && error.getStatus() === 404)
+              throw fail(404, "NOT_FOUND");
+            throw unavailable();
+          })
+      : this.env.NODE_ENV !== "production"
+        ? job.artifact?.content
+        : null;
+    if (!content) throw fail(404, "NOT_FOUND");
+    await this.access(rawId, headers, query);
+    const file = await db
       .$transaction(async (tx) => {
-        const job = await tx.reportJob.findFirst({
+        const current = await tx.reportJob.findFirst({
           where: {
-            id,
-            eventId,
-            requestedBy: actorId,
-            status: "SUCCEEDED",
+            ...scope,
+            fileId: job.fileId,
+            format: job.format,
             expiresAt: { gt: new Date() },
           },
-          include: { artifact: true },
         });
-        if (!job?.artifact || !job.expiresAt || job.expiresAt.getTime() <= Date.now()) return null;
-        await tx.outboxEvent.create({ data: auditExport(job, correlationId, true) });
-        return { content: job.artifact.content, format: job.format as Format };
+        if (!current) return null;
+        await tx.outboxEvent.create({ data: auditExport(current, correlationId, true) });
+        return { content, format: current.format as Format };
       })
       .catch(() => {
         throw unavailable();

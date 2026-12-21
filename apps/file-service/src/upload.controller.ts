@@ -71,10 +71,21 @@ export class UploadController {
   validate(@Req() req: Request, @Param("eventId") event: string) {
     return this.handle(req, event, "validate");
   }
+  @Get("events/:eventId/files/images")
+  @Header("Cache-Control", "private, no-store")
+  images(@Req() req: Request, @Param("eventId") event: string) {
+    return this.handle(req, event, "images");
+  }
+  @Get("internal/events/:eventId/images/:id")
+  @Header("Cache-Control", "private, no-store")
+  cover(@Req() req: Request, @Param("eventId") event: string, @Param("id") id: string) {
+    return this.handle(req, event, "cover", id);
+  }
   private async handle(
     req: Request,
     event: string,
-    action: "create" | "complete" | "validate" | "download" | "content" | "delete",
+    action:
+      "images" | "cover" | "create" | "complete" | "validate" | "download" | "content" | "delete",
     id?: string,
   ) {
     const correlationId = uuid.safeParse(req.headers["x-correlation-id"]).data ?? randomUUID();
@@ -83,7 +94,12 @@ export class UploadController {
       if (!token || !this.env.DATABASE_URL) throw new FileError(503);
       if (!verifyInternalServiceBearer(req.headers.authorization, token)) throw new FileError(401);
       const eventId = uuid.safeParse(event).data;
-      if (!eventId || (action !== "content" && !z.strictObject({}).safeParse(req.query).success))
+      if (
+        !eventId ||
+        (action !== "content" &&
+          action !== "images" &&
+          !z.strictObject({}).safeParse(req.query).success)
+      )
         throw new FileError(400);
       if (action === "validate") {
         const input = giftSchema.safeParse(req.body).data;
@@ -96,6 +112,12 @@ export class UploadController {
       const uploaderId = uuid.safeParse(req.headers["x-actor-id"]).data;
       if (!uploaderId) throw new FileError(401);
       const ctx = { eventId, uploaderId, correlationId };
+      if (action === "images" || action === "cover") {
+        const query = z.strictObject({ after: uuid.optional() }).safeParse(req.query).data;
+        const fileId = uuid.safeParse(id).data;
+        if (!query || (action === "cover" && !fileId)) throw new FileError(400);
+        return { data: await this.uploads.weddingImages(ctx, fileId, query.after), correlationId };
+      }
       if (action === "content" || action === "download" || action === "delete") {
         const fileId = uuid.safeParse(id).data;
         if (!fileId || !z.strictObject({}).optional().safeParse(req.body).success)

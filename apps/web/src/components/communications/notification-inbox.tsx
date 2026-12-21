@@ -5,7 +5,7 @@ import { useEventContext } from "@/components/events/query-boundary";
 import { query, useCommand } from "@/lib/communications/queries";
 import { labels, type Notice, type Preference, type Page } from "@/lib/communications/model";
 
-function Preferences() {
+export function NotificationPreferences() {
   const { scope } = useEventContext(),
     cmd = useCommand();
   const settings = useQuery(query<{ data: Preference[] }>(scope, "preferences"));
@@ -175,7 +175,7 @@ export function NotificationInbox() {
           {settings ? "Back to inbox" : "Preferences"}
         </button>
       </header>
-      {settings ? <Preferences /> : <Messages />}
+      {settings ? <NotificationPreferences /> : <Messages />}
     </div>
   );
 }

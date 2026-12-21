@@ -9,6 +9,7 @@ import { useCurrentForm, useEventContext } from "@/components/events/query-bound
 import { defaultGuestFilterState } from "@/lib/guests/model";
 import { guestListQuery } from "@/lib/guests/queries";
 import { sendGift } from "@/lib/gifts/queries";
+import { uploadImage } from "@/lib/image-upload";
 import { giftValue, type Attempt, type Gift } from "@/lib/gifts/model";
 
 type Fields = {
@@ -32,6 +33,7 @@ export function GiftForm({ options, base }: { options: GiftFormOptions; base: st
   const [pending, setPending] = useState<Attempt>();
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const photo = useRef<HTMLInputElement>(null);
   const { register, handleSubmit, watch, resetField, reset } = useForm<Fields>({
     defaultValues: {
       sessionId: options.sessions[0]?.id,
@@ -89,7 +91,7 @@ export function GiftForm({ options, base }: { options: GiftFormOptions; base: st
       setError("Access changed. Check your sign-in, guest and collection session.");
     else setError("Gift not saved. Check the details and try again.");
   }
-  const submit = handleSubmit((fields) => {
+  const submit = handleSubmit(async (fields) => {
     if (pending || inFlight.current) return;
     if (!guest) return setError("Choose a guest first.");
     const value = fields.value;
@@ -109,7 +111,29 @@ export function GiftForm({ options, base }: { options: GiftFormOptions; base: st
     });
     if (!parsed.success)
       return setError(parsed.error.issues[0]?.message ?? "Check the gift details.");
-    return send({ key: crypto.randomUUID(), body: parsed.data });
+    const key = crypto.randomUUID();
+    const image = photo.current?.files?.[0];
+    if (parsed.data.type === "PHYSICAL" && image) {
+      inFlight.current = true;
+      setBusy(true);
+      setError("");
+      let fileId: string;
+      try {
+        fileId = await uploadImage(scope, "GIFT", key, image, current);
+      } catch {
+        if (current())
+          setError(
+            "Photo upload failed. Retry with a JPEG, PNG or WebP up to 10 MB, or remove the photo. The gift was not submitted.",
+          );
+        return;
+      } finally {
+        inFlight.current = false;
+        if (current()) setBusy(false);
+      }
+      if (current()) return send({ key, body: { ...parsed.data, fileIds: [fileId] } });
+      return;
+    }
+    return send({ key, body: parsed.data });
   });
   if (receipt)
     return (
@@ -137,7 +161,7 @@ export function GiftForm({ options, base }: { options: GiftFormOptions; base: st
     );
   return (
     <form className="wedding-panel" onSubmit={submit}>
-      <fieldset disabled={!!pending} className="wedding-section space-y-5 min-w-0">
+      <fieldset disabled={busy || !!pending} className="wedding-section space-y-5 min-w-0">
         <div className="gift-grid">
           <div>
             <h2>Guest</h2>
@@ -298,6 +322,22 @@ export function GiftForm({ options, base }: { options: GiftFormOptions; base: st
             <textarea {...register("notes")} rows={2} maxLength={1000} />
           </label>
         </div>
+        {!cash && (
+          <div>
+            <label>
+              Gift photo (optional, up to 10 MB)
+              <input type="file" ref={photo} accept="image/jpeg,image/png,image/webp" />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (photo.current) photo.current.value = "";
+              }}
+            >
+              Remove photo
+            </button>
+          </div>
+        )}
       </fieldset>
       <div className="gift-submit">
         {error && <div role="alert">{error}</div>}
@@ -311,7 +351,7 @@ export function GiftForm({ options, base }: { options: GiftFormOptions; base: st
             {busy ? "Saving…" : "Retry same gift"}
           </button>
         ) : (
-          <button className="wedding-primary" type="submit">
+          <button className="wedding-primary" type="submit" disabled={busy}>
             Save gift
           </button>
         )}

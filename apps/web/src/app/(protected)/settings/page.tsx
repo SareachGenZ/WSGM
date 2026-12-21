@@ -1,5 +1,7 @@
+import { NotificationPreferences } from "@/components/communications/notification-inbox";
+import "@/components/communications/communications.css";
 import { AccountForm } from "@/components/account/account-form";
-import { ProfileFields } from "@/components/account/fields";
+import { ProfileFields, PreferenceFields } from "@/components/account/fields";
 import { revokeSession, savePreferences, saveProfile } from "@/lib/account/actions";
 import { readAccountData, type Profile } from "@/lib/account/gateway";
 import { requireServerSession } from "@/lib/auth/bff-session";
@@ -35,37 +37,13 @@ export default async function SettingsPage() {
         <h2>Preferences</h2>
         {prefs ? (
           <AccountForm key={prefs.version} action={savePreferences} label="Save preferences">
-            <input type="hidden" name="version" value={prefs.version} />
-            <label>
-              Preferred language
-              <select name="locale" defaultValue={prefs.locale}>
-                <option value="en">English</option>
-                <option value="km">Khmer</option>
-              </select>
-            </label>
-            <label>
-              Theme
-              <select name="theme" defaultValue={prefs.theme}>
-                <option value="system">Use device theme</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-            </label>
-            <label>
-              Time zone
-              <input
-                required
-                name="timezone"
-                maxLength={64}
-                defaultValue={prefs.timezone}
-                placeholder="Asia/Phnom_Penh"
-              />
-            </label>
+            <PreferenceFields prefs={prefs} />
           </AccountForm>
         ) : (
           <p>Preferences are unavailable for this profile.</p>
         )}
       </section>
+      <NotificationPreferences />
       <section>
         <h2>Active sessions</h2>
         {active.data.sessions.length === 0 && <p>No active sessions.</p>}

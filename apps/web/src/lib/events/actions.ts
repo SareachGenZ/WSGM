@@ -11,6 +11,15 @@ import { fields, statuses, toInstant } from "./model";
 
 const revision = { id: z.uuid(), version: z.int().positive() };
 const commands = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("currencies"),
+    ...revision,
+    allowedCurrencies: z
+      .array(z.enum(["KHR", "USD"]))
+      .min(1)
+      .max(2)
+      .refine((values) => new Set(values).size === values.length),
+  }),
   z.strictObject({ kind: z.literal("create"), key: z.uuid(), values: fields }),
   z.strictObject({ kind: z.literal("edit"), ...revision, values: fields }),
   z.strictObject({
@@ -38,6 +47,17 @@ export async function saveEvent(input: unknown): Promise<{ id: string } | { erro
     const gateway = accountGateway(session.accessToken);
     const base = "/api/v1/events";
     const correlationId = randomUUID();
+    if (action.kind === "currencies") {
+      await gateway.request(base + "/" + action.id + "/settings", {
+        method: "PATCH",
+        correlationId,
+        body: JSON.stringify({
+          expectedVersion: action.version,
+          allowedCurrencies: action.allowedCurrencies,
+        }),
+      });
+      return { id: action.id };
+    }
     if (action.kind === "transition") {
       await gateway.request(base + "/" + action.id + "/transitions", {
         method: "POST",
