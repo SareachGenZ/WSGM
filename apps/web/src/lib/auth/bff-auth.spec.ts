@@ -208,6 +208,16 @@ describe("Auth.js BFF security, token custody, and shell guards (WG-S2-07)", () 
     const adminNav = filterVisibleNavItems(["users.manage", "roles.read"]).map((item) => item.id);
     expect(adminNav).toContain("admin-users");
     expect(adminNav).toContain("admin-roles");
+    expect(adminNav).not.toContain("admin-settings");
+    expect(adminNav).not.toContain("admin-audit");
+    expect(filterVisibleNavItems(["audit.read.platform"]).map((item) => item.href)).toContain(
+      "/admin/audit",
+    );
+    expect(
+      filterVisibleNavItems(["settings.platform.manage"])
+        .filter((item) => item.section === "admin")
+        .map((item) => item.href),
+    ).toEqual(["/admin/settings"]);
   });
 
   it("serializes concurrent token refresh, fails closed on revocation, and clears cookies on logout", async () => {

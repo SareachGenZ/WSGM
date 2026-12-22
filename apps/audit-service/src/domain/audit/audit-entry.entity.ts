@@ -9,7 +9,7 @@ export const incomingAuditEnvelopeSchema = z.object({
   schemaVersion: z.number().int().positive(),
   aggregateId: z.string().trim().min(1).max(128),
   aggregateVersion: z.number().int().positive().optional(),
-  eventIdScope: z.string().nullable().optional(),
+  eventIdScope: z.string().uuid().nullable().optional(),
   occurredAt: z.string().datetime({ offset: true }),
   correlationId: z.string().trim().min(1).max(128),
   payload: z.record(z.string(), z.unknown()),
@@ -17,6 +17,7 @@ export const incomingAuditEnvelopeSchema = z.object({
 
 export const auditLogQuerySchema = z
   .object({
+    format: z.literal("csv").optional(),
     actorId: z.string().uuid().optional(),
     action: z.string().trim().min(1).max(128).optional(),
     resourceType: z.string().trim().min(1).max(64).optional(),

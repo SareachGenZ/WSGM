@@ -69,9 +69,9 @@ class InMemoryUserStore implements UserStorePort {
     const pref: UserPreferenceRecord = {
       id: randomUUID(),
       userId: id,
-      locale: input.locale,
-      theme: input.theme,
-      timezone: input.timezone,
+      locale: input.locale ?? "en",
+      theme: input.theme ?? "system",
+      timezone: input.timezone ?? "Asia/Phnom_Penh",
       version: 1,
       createdAt: input.now,
       updatedAt: input.now,

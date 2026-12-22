@@ -3,6 +3,7 @@ import { EventStateClient } from "./infrastructure/http/event-state.client.js";
 import { EVENT_STATE } from "./application/rbac/rbac.service.js";
 import { RbacService } from "./application/rbac/rbac.service.js";
 import { UserManagementService } from "./application/users/user-management.service.js";
+import { PlatformSettingsService } from "./application/users/platform-settings.service.js";
 import { parseServiceEnv, SERVICE_ENV_TOKEN } from "./config/env.js";
 import { RBAC_STORE_PORT } from "./domain/rbac/rbac-store.port.js";
 import { USER_STORE_PORT } from "./domain/users/user-store.port.js";
@@ -14,6 +15,7 @@ import {
 } from "./infrastructure/http/rbac.controllers.js";
 import {
   InternalUsersController,
+  PlatformSettingsController,
   MeController,
   UsersController,
 } from "./infrastructure/http/user.controllers.js";
@@ -25,6 +27,7 @@ import { UserPrismaService } from "./infrastructure/persistence/prisma.service.j
 @Module({
   controllers: [
     HealthController,
+    PlatformSettingsController,
     MeController,
     UsersController,
     InternalUsersController,
@@ -39,6 +42,7 @@ import { UserPrismaService } from "./infrastructure/persistence/prisma.service.j
     },
     { provide: EVENT_STATE, useClass: EventStateClient },
     UserPrismaService,
+    PlatformSettingsService,
     PrismaUserStore,
     PrismaRbacStore,
     UserOutboxRelay,

@@ -12,6 +12,7 @@ import { SERVICE_ENV_TOKEN, type ServiceEnv } from "../../config/env.js";
 const AUDIT_ROUTING_KEYS = [
   "auth.#",
   "user.#",
+  "notification.preferences_updated",
   "rbac.#",
   "event.#",
   "guest.#",
@@ -45,12 +46,20 @@ export class AuditRabbitMqConsumer implements OnModuleInit, OnModuleDestroy {
       brokerUrl: this.env.BROKER_URL,
       queueName: this.env.AUDIT_SERVICE_QUEUE,
       routingKeys: AUDIT_ROUTING_KEYS,
-      onDisconnect: () => this.logger.warn("Audit broker disconnected. Reconnecting."),
+      onSubscribed: () => {
+        this.auditService.subscribed = true;
+      },
+      onDisconnect: () => {
+        if (this.auditService.subscribed) this.auditService.metrics.disconnects++;
+        this.auditService.subscribed = false;
+        this.logger.warn("Audit broker disconnected. Reconnecting.");
+      },
       onMessage: async (envelope) => {
         await this.auditService.recordIncomingEvent(envelope);
       },
-      onDeadLetter: (reason, eventId) => {
-        this.logger.warn(`Dead-lettered audit message ${JSON.stringify({ reason, eventId })}`);
+      onDeadLetter: () => {
+        this.auditService.metrics.dead_letters++;
+        this.logger.warn("Audit delivery moved to the dead-letter queue");
       },
     });
     await this.consumer.start();

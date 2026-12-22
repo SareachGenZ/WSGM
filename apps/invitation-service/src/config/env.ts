@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const serviceEnvSchema = z.object({
+  INVITATION_EMAIL_ENABLED: z.enum(["true", "false"]).default("false"),
+  INVITATION_DELIVERY_TOKEN: z.string().min(32).optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().min(1).default("0.0.0.0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4005),
@@ -27,6 +29,8 @@ export function parseServiceEnv(
   rawEnv: Record<string, string | undefined> = process.env,
 ): ServiceEnv {
   const parsed = serviceEnvSchema.safeParse({
+    INVITATION_EMAIL_ENABLED: rawEnv.INVITATION_EMAIL_ENABLED,
+    INVITATION_DELIVERY_TOKEN: rawEnv.INVITATION_DELIVERY_TOKEN || undefined,
     NODE_ENV: rawEnv.NODE_ENV,
     HOST: rawEnv.HOST,
     PORT: rawEnv.PORT,
@@ -44,6 +48,13 @@ export function parseServiceEnv(
   if (!parsed.success) {
     throw new Error("Invalid environment configuration for invitation-service");
   }
+  if (
+    parsed.data.INVITATION_EMAIL_ENABLED === "true" &&
+    (!parsed.data.DATABASE_URL ||
+      !parsed.data.INVITATION_DELIVERY_TOKEN ||
+      parsed.data.INVITATION_DELIVERY_TOKEN === parsed.data.INTERNAL_SERVICE_TOKEN)
+  )
+    throw new Error("Guest invitation delivery configuration incomplete");
   if (parsed.data.NODE_ENV === "production" && !parsed.data.DATABASE_URL) {
     throw new Error("DATABASE_URL is required in production for invitation-service");
   }

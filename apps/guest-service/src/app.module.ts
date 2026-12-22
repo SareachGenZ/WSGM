@@ -1,4 +1,5 @@
-import { Module } from "@nestjs/common";
+import { Logger, Module } from "@nestjs/common";
+import { startAuditRelay, type OutboxRelayRunner } from "@wgms/observability";
 import { PrismaClient } from "../generated/prisma/index.js";
 import { parseServiceEnv, SERVICE_ENV_TOKEN, type ServiceEnv } from "./config/env.js";
 import { EventStateClient } from "./event-state.client.js";
@@ -18,8 +19,27 @@ import {
 import { InternalGuestController } from "./internal-guest.controller.js";
 
 class GuestDatabase extends PrismaClient {
+  private relay?: OutboxRelayRunner;
+  constructor(private readonly env: ServiceEnv) {
+    super(env.DATABASE_URL ? { datasourceUrl: env.DATABASE_URL } : {});
+  }
+  onModuleInit() {
+    if (this.env.DATABASE_URL && this.env.BROKER_URL) {
+      this.relay = startAuditRelay(this, {
+        brokerUrl: this.env.BROKER_URL,
+        queueName: this.env.AUDIT_SERVICE_QUEUE,
+        routingKey: "guest.#",
+        pollIntervalMs: this.env.OUTBOX_RELAY_INTERVAL_MS,
+        onError: () => Logger.warn("Guest outbox poll failed. Retrying."),
+      });
+    }
+  }
   async onModuleDestroy() {
-    await this.$disconnect();
+    try {
+      await this.relay?.stop();
+    } finally {
+      await this.$disconnect();
+    }
   }
 }
 
@@ -39,8 +59,7 @@ class GuestDatabase extends PrismaClient {
     {
       provide: GuestDatabase,
       inject: [SERVICE_ENV_TOKEN],
-      useFactory: (env: ServiceEnv) =>
-        new GuestDatabase(env.DATABASE_URL ? { datasourceUrl: env.DATABASE_URL } : {}),
+      useFactory: (env: ServiceEnv) => new GuestDatabase(env),
     },
     EventStateClient,
     {

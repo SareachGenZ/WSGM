@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
   UserAlreadyExistsError,
+  PLATFORM_SETTINGS_ID,
   UserDisabledError,
   UserNotFoundError,
   type UserPreferenceRecord,
@@ -92,6 +93,9 @@ export class PrismaUserStore implements UserStorePort {
 
     try {
       return await client.$transaction(async (tx) => {
+        const defaults = await tx.platformSettings.findUniqueOrThrow({
+          where: { id: PLATFORM_SETTINGS_ID },
+        });
         const created = await tx.user.create({
           data: {
             id: userId,
@@ -104,9 +108,9 @@ export class PrismaUserStore implements UserStorePort {
             preferences: {
               create: {
                 id: randomUUID(),
-                locale: input.locale,
-                theme: input.theme,
-                timezone: input.timezone,
+                locale: input.locale ?? defaults.locale,
+                theme: input.theme ?? defaults.theme,
+                timezone: input.timezone ?? defaults.timezone,
                 version: 1,
               },
             },

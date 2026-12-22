@@ -5,9 +5,10 @@ import { HealthController } from "./health/health.controller.js";
 import { UploadController } from "./upload.controller.js";
 import { Uploads } from "./uploads.js";
 import { FileLifecycle } from "./lifecycle.js";
+import { ReportFilesController } from "./report-files.controller.js";
 
 @Module({
-  controllers: [HealthController, UploadController],
+  controllers: [HealthController, UploadController, ReportFilesController],
   providers: [
     Uploads,
     FileLifecycle,

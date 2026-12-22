@@ -12,7 +12,8 @@ import {
   OutboxRelayRunner,
   RabbitMqDomainPublisher,
 } from "@wgms/observability";
-import { DOMAIN_EVENT_TYPES } from "@wgms/contracts";
+import { DOMAIN_EVENT_TYPES, FILE_AND_RETENTION_POLICY } from "@wgms/contracts";
+import { exportsEnabled, ReportFiles } from "./report-files.js";
 import type { ReportJob, Prisma } from "../generated/prisma/index.js";
 import { SERVICE_ENV_TOKEN, type ServiceEnv } from "./config/env.js";
 import { ReportingDatabase } from "./reporting-database.js";
@@ -52,7 +53,7 @@ export class ExportWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(ReportReader) private readonly reader: ReportReader,
   ) {}
   onModuleInit() {
-    if (!this.env.DATABASE_URL || this.env.NODE_ENV === "production") return;
+    if (!exportsEnabled(this.env)) return;
     if (this.env.BROKER_URL) {
       this.relay = new OutboxRelayRunner(
         createPrismaOutboxRelayAdapter(() => this.database.get()),
@@ -81,6 +82,7 @@ export class ExportWorker implements OnModuleInit, OnModuleDestroy {
     await this.relay?.stop();
   }
   async processNext() {
+    if (!exportsEnabled(this.env)) return;
     const db = this.database.get();
     const leaseId = randomUUID();
     // Expiry is enforced independently on every download, even between sweeps.
@@ -117,6 +119,12 @@ export class ExportWorker implements OnModuleInit, OnModuleDestroy {
       }
       const generatedAt = new Date();
       const content = renderExport(data, job.format as Format, generatedAt);
+      const expiresAt = new Date(
+        generatedAt.getTime() + FILE_AND_RETENTION_POLICY.exportExpiryDays * 86400000,
+      );
+      const fileId = this.env.REPORT_FILE_TOKEN
+        ? await new ReportFiles(this.env, job, job.correlationId).store(content, expiresAt)
+        : null;
       const totalsJson = JSON.parse(
         JSON.stringify({ ...data, filters: job.filtersJson }),
       ) as Prisma.InputJsonObject;
@@ -127,16 +135,18 @@ export class ExportWorker implements OnModuleInit, OnModuleDestroy {
             ...release,
             status: "SUCCEEDED",
             snapshotAt: generatedAt,
-            expiresAt: new Date(generatedAt.getTime() + 7 * 86400000),
+            expiresAt,
+            fileId,
           },
         });
         if (!updated.count) return;
         await tx.reportSnapshot.create({
           data: { jobId: job.id, totalsJson, sourceWatermark, generatedAt },
         });
-        await tx.exportArtifact.create({
-          data: { jobId: job.id, content: new Uint8Array(content) },
-        });
+        if (!fileId)
+          await tx.exportArtifact.create({
+            data: { jobId: job.id, content: new Uint8Array(content) },
+          });
         await tx.outboxEvent.create({ data: auditExport(job, job.correlationId) });
       });
     } catch (error) {

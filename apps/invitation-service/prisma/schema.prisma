@@ -43,11 +43,21 @@ model InvitationDelivery {
   invitation        Invitation     @relation(fields: [eventId, invitationId], references: [eventId, id])
   channel           String         @default("EMAIL")
   providerMessageId String?
+  actorId           String?        @db.Uuid
+  correlationId     String?
+  guestVersion      Int?
+  nextAttemptAt     DateTime?      @db.Timestamptz(3)
+  leaseId           String?        @db.Uuid
+  leaseUntil        DateTime?      @db.Timestamptz(3)
+  tries             Int            @default(0)
+  payloadHash       String?
+  failureCode       String?
   status            DeliveryStatus @default(QUEUED)
   attempt           Int
   createdAt         DateTime       @default(now()) @db.Timestamptz(3)
 
   @@unique([eventId, invitationId, attempt])
+  @@index([status, nextAttemptAt])
   @@index([invitationId, createdAt])
 }
 

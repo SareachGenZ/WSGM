@@ -62,6 +62,17 @@ export class GiftReads {
     private readonly db: PrismaClient,
     private readonly env: ServiceEnv,
   ) {}
+  async attachment(eventId: string, fileId: string, actorId: string, correlationId: string) {
+    const access = await giftAccess(this.env, actorId, eventId, correlationId, "gifts.read");
+    if (!access?.canDownload) throw new ForbiddenException();
+    if ((await access.readEvent())?.eventId !== eventId) throw new NotFoundException();
+    const data = await this.db.giftAttachment.findFirst({
+      where: { eventId, fileId, type: "PHYSICAL" },
+      select: { eventId: true, fileId: true },
+    });
+    if (!data) throw new NotFoundException();
+    return { data, correlationId };
+  }
   async reconcile(
     eventId: string,
     actorId: string,
@@ -154,9 +165,24 @@ export class GiftReads {
     }
     if (resource) {
       if (!z.uuid().safeParse(resource).success) throw new NotFoundException();
-      const row = await this.db.gift.findFirst({ where: { eventId, id: resource }, include });
+      const row = await this.db.gift.findFirst({
+        where: { eventId, id: resource },
+        include: {
+          ...include,
+          attachments: access.canDownload && {
+            where: { eventId, type: "PHYSICAL" },
+            select: { fileId: true },
+            orderBy: { fileId: "asc" },
+            take: 10,
+          },
+        },
+      });
       if (!row) throw new NotFoundException();
-      return { data: present(row), correlationId };
+      const fileIds =
+        access.canDownload && row.type === "PHYSICAL"
+          ? row.attachments?.map(({ fileId }) => fileId)
+          : undefined;
+      return { data: { ...present(row), ...(fileIds?.length ? { fileIds } : {}) }, correlationId };
     }
     const parsed = filters.safeParse(query);
     if (!parsed.success) throw new BadRequestException();

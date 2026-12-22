@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { labels } from "@/lib/events/model";
 import { detailsQuery, ReadError } from "@/lib/events/queries";
+import { WeddingImages } from "./wedding-images";
 import { WeddingEditor } from "./editor";
+import { WeddingCurrencies } from "./wedding-currencies";
 import { Lifecycle } from "./lifecycle";
 import { useEventContext } from "./query-boundary";
 import { EventSubnav } from "@/components/guests/event-subnav";
@@ -55,6 +57,11 @@ export function WeddingDetails({ id, edit }: { id: string; edit: boolean }) {
         </div>
         <div className="wedding-actions">
           <EventSubnav eventId={id.toLowerCase()} active="overview" />
+          {meta.canReadAudit && (
+            <Link className="wedding-secondary" href={"/events/" + w.id + "/audit"}>
+              Audit history
+            </Link>
+          )}
           {editable && (
             <Link className="wedding-primary" href={"/events/" + id + "?edit=1"}>
               Edit wedding
@@ -86,6 +93,16 @@ export function WeddingDetails({ id, edit }: { id: string; edit: boolean }) {
           ))}
         </dl>
       </section>
+      {w.allowedCurrencies && (
+        <WeddingCurrencies
+          key={w.id + w.version}
+          id={w.id}
+          version={w.version}
+          currencies={w.allowedCurrencies}
+          locked={locked}
+        />
+      )}
+      <WeddingImages key={w.id} wedding={w} editable={editable} />
       {meta.canTransition && (
         <Lifecycle
           key={w.id + w.version}

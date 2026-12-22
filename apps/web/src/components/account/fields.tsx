@@ -73,3 +73,36 @@ export function RoleFields({ role }: { role?: DirectoryRole }) {
     </>
   );
 }
+
+export function PreferenceFields({ prefs }: { prefs: NonNullable<Profile["preferences"]> }) {
+  return (
+    <>
+      <input type="hidden" name="version" value={prefs.version} />
+      <label>
+        Preferred language
+        <select name="locale" defaultValue={prefs.locale}>
+          <option value="en">English</option>
+          <option value="km">Khmer</option>
+        </select>
+      </label>
+      <label>
+        Theme
+        <select name="theme" defaultValue={prefs.theme}>
+          <option value="system">Use device theme</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label>
+        Time zone
+        <input
+          required
+          name="timezone"
+          maxLength={64}
+          defaultValue={prefs.timezone}
+          placeholder="Asia/Phnom_Penh"
+        />
+      </label>
+    </>
+  );
+}

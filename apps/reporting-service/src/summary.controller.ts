@@ -7,6 +7,7 @@ import {
   HttpException,
   Inject,
   Injectable,
+  NotFoundException,
   Param,
   Query,
 } from "@nestjs/common";
@@ -18,6 +19,7 @@ import { authoritySchema, filtersSchema, summarize } from "./summary.js";
 
 @Injectable()
 export class ReportReader {
+  readonly checks = { stale: 0, reconciled: 0, unconfirmed: 0, failed: 0 };
   constructor(
     @Inject(SERVICE_ENV_TOKEN) private readonly env: ServiceEnv,
     @Inject(ReportingDatabase) private readonly database: ReportingDatabase,
@@ -97,7 +99,21 @@ export class ReportReader {
     };
   }
 
-  async load(
+  async load(...args: Parameters<ReportReader["readSummary"]>) {
+    try {
+      const result = await this.readSummary(...args);
+      const status = result.data.freshness.status;
+      if (status === "STALE") this.checks.stale++;
+      else if (status === "RECONCILED") this.checks.reconciled++;
+      else this.checks.unconfirmed++;
+      return result;
+    } catch (error) {
+      this.checks.failed++;
+      throw error;
+    }
+  }
+
+  private async readSummary(
     context: Awaited<ReturnType<ReportReader["authorize"]>>,
     filters: z.infer<typeof filtersSchema>,
     exporting = false,
@@ -138,6 +154,25 @@ export class ReportReader {
     } catch {
       throw unavailable();
     }
+  }
+}
+
+@Controller()
+export class ReportMetricsController {
+  constructor(
+    @Inject(ReportReader) private readonly reader: ReportReader,
+    @Inject(SERVICE_ENV_TOKEN) private readonly env: ServiceEnv,
+  ) {}
+
+  @Get("metrics")
+  @Header("Cache-Control", "no-store")
+  @Header("Content-Type", "text/plain; version=0.0.4")
+  metrics(@Headers("authorization") bearer?: string) {
+    const token = this.env.REPORTING_MONITOR_TOKEN;
+    if (!token || !verifyInternalServiceBearer(bearer, token)) throw new NotFoundException();
+    return Object.entries(this.reader.checks)
+      .map(([name, count]) => "wgms_reporting_" + name + "_total " + count + "\n")
+      .join("");
   }
 }
 

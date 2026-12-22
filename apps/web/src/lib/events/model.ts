@@ -19,12 +19,15 @@ export interface Summary {
   timezone: string;
 }
 export interface Wedding extends Summary {
+  allowedCurrencies?: ("KHR" | "USD")[];
+  coverFileId?: string | null;
   location: string | null;
   contact: string | null;
   description: string | null;
   version: number;
 }
 export interface Access {
+  canReadAudit?: boolean;
   canEdit: boolean;
   canTransition: boolean;
   archiveReady: boolean;

@@ -6,6 +6,10 @@ describe("event-service health and env", () => {
     const env = parseServiceEnv({ NODE_ENV: "test" });
     expect(env.SERVICE_NAME).toBe("event-service");
     expect(env.PORT).toBe(4003);
+    expect(env.BROKER_URL).toBeUndefined();
+    expect(env.AUDIT_SERVICE_QUEUE).toBe("wgms.audit.events");
+    expect(() => parseServiceEnv({ BROKER_URL: "https://localhost" })).toThrow();
+    expect(() => parseServiceEnv({ OUTBOX_RELAY_INTERVAL_MS: "0" })).toThrow();
   });
 
   it("requires DATABASE_URL in production", () => {

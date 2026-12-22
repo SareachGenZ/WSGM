@@ -21,7 +21,15 @@ const bytes = Buffer.from(
 const mimeType = "image/png",
   checksum = digest(bytes),
   generation = "12345678";
-export async function startFiles({ url, userOrigin, eventOrigin, guestOrigin, internalToken }) {
+export async function startFiles({
+  url,
+  userOrigin,
+  eventOrigin,
+  guestOrigin,
+  internalToken,
+  giftOrigin,
+  port = 0,
+}) {
   const tokenFile = join(tmpdir(), "wgms-files-" + uuid());
   const env = parseServiceEnv({
     NODE_ENV: "test",
@@ -30,6 +38,7 @@ export async function startFiles({ url, userOrigin, eventOrigin, guestOrigin, in
     USER_SERVICE_ORIGIN: userOrigin,
     EVENT_SERVICE_ORIGIN: eventOrigin,
     GUEST_SERVICE_ORIGIN: guestOrigin,
+    GIFT_SERVICE_ORIGIN: giftOrigin,
     GCS_BUCKET: "private-fixture",
     GCS_SIGNER_EMAIL: "upload@fixture.iam.gserviceaccount.com",
     GCS_TOKEN_FILE: tokenFile,
@@ -105,12 +114,21 @@ export async function startFiles({ url, userOrigin, eventOrigin, guestOrigin, in
     ],
   })(Fixture);
   const app = await NestFactory.create(Fixture, { logger: false, abortOnError: false });
-  await app.listen(0, "127.0.0.1");
+  await app.listen(port, "127.0.0.1");
   const origin = await app.getUrl();
   await writeFile(tokenFile, uuid(), { flag: "wx", mode: 0o600 });
   const { db } = app.get(Uploads);
   return {
     origin,
+    bytes,
+    async receivePhoto(id) {
+      const file = await db.fileObject.findUniqueOrThrow({ where: { id } });
+      assert.equal(file.status, "INTENT");
+      assert.equal(file.checksum, checksum);
+      assert.equal(file.mimeType, mimeType);
+      assert.equal(objects.has(id), false);
+      objects.set(id, {});
+    },
     async close() {
       await app.close();
       await unlink(tokenFile);
@@ -131,6 +149,10 @@ export async function startFiles({ url, userOrigin, eventOrigin, guestOrigin, in
           "x-actor-id": ids.ownerA,
         });
         assert.equal(r.status, status, path + " got " + r.status);
+        if (status >= 400) {
+          assert.equal(r.json?.data, undefined);
+          assert.doesNotMatch(r.text, /X-Goog-Signature|storage\.googleapis\.com|uploadUrl/i);
+        }
         if (status < 300) assert.match(r.headers.get("cache-control"), /no-store/);
         return r.json?.data;
       }
@@ -142,6 +164,12 @@ export async function startFiles({ url, userOrigin, eventOrigin, guestOrigin, in
       await create({ ownerType: "EVENT", ownerId: evB }, 404, uuid(), tok.ownerA);
       await create({ ownerType: "GUEST", ownerId: uuid() }, 404);
       await create({ ownerType: "GUEST", ownerId: guestId });
+      const counts = async () => [
+        await db.fileObject.count(),
+        await db.uploadIntent.count(),
+        objects.size,
+      ];
+      const beforeInvalid = await counts();
       for (const invalid of [
         { objectKey: "other" },
         { mimeType: "text/html" },
@@ -150,6 +178,8 @@ export async function startFiles({ url, userOrigin, eventOrigin, guestOrigin, in
         { checksum: "bad" },
       ])
         await create(invalid, 422);
+      assert.deepEqual(await counts(), beforeInvalid);
+      console.log("AT-20 rejected invalid uploads without creating metadata, intents or objects");
       privateBucket = false;
       await create({}, 503);
       privateBucket = true;

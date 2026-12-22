@@ -91,6 +91,7 @@ export async function giftAccess(
       canRequest: permissions.eventPermissions.includes("gifts.correct.request"),
       canReview: permissions.eventPermissions.includes("gifts.correct.approve"),
       canAttach: permissions.eventPermissions.includes("files.upload"),
+      canDownload: permissions.eventPermissions.includes("files.download"),
     };
   } catch {
     throw new ServiceUnavailableException("Gift admission unavailable");

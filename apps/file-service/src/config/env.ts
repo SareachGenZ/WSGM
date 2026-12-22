@@ -12,7 +12,9 @@ const serviceEnvSchema = z.object({
   USER_SERVICE_ORIGIN: origin,
   EVENT_SERVICE_ORIGIN: origin,
   GUEST_SERVICE_ORIGIN: origin,
+  GIFT_SERVICE_ORIGIN: origin,
   REPORTING_SERVICE_ORIGIN: origin,
+  REPORT_FILE_TOKEN: z.string().min(32).optional(),
   GCS_BUCKET: z
     .string()
     .regex(/^[a-z][a-z0-9-]{1,61}[a-z0-9]$/)
@@ -47,7 +49,9 @@ export function parseServiceEnv(
     USER_SERVICE_ORIGIN: rawEnv.USER_SERVICE_ORIGIN || undefined,
     EVENT_SERVICE_ORIGIN: rawEnv.EVENT_SERVICE_ORIGIN || undefined,
     GUEST_SERVICE_ORIGIN: rawEnv.GUEST_SERVICE_ORIGIN || undefined,
+    GIFT_SERVICE_ORIGIN: rawEnv.GIFT_SERVICE_ORIGIN || undefined,
     REPORTING_SERVICE_ORIGIN: rawEnv.REPORTING_SERVICE_ORIGIN || undefined,
+    REPORT_FILE_TOKEN: rawEnv.REPORT_FILE_TOKEN || undefined,
     GCS_BUCKET: rawEnv.GCS_BUCKET || undefined,
     GCS_SIGNER_EMAIL: rawEnv.GCS_SIGNER_EMAIL || undefined,
     GCS_TOKEN_FILE: rawEnv.GCS_TOKEN_FILE || undefined,
@@ -61,6 +65,11 @@ export function parseServiceEnv(
     throw new Error("DATABASE_URL is required in production for file-service");
   }
   const env = parsed.data;
+  if (
+    env.REPORT_FILE_TOKEN &&
+    [env.INTERNAL_SERVICE_TOKEN, env.FILE_DOWNLOAD_SECRET].includes(env.REPORT_FILE_TOKEN)
+  )
+    throw new Error("Use a dedicated report file token");
   if (env.FILE_CLEANUP_ENABLED === "true" && !env.GCS_TOKEN_FILE)
     throw new Error("File cleanup requires private storage");
   if (env.FILE_DOWNLOAD_SECRET && env.FILE_DOWNLOAD_SECRET === env.INTERNAL_SERVICE_TOKEN)

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { z } from "zod";
 import { Channel, NotificationKind, Prisma, PrismaClient } from "../generated/prisma/index.js";
@@ -176,7 +176,13 @@ export class Inbox implements OnModuleDestroy {
     };
   }
 
-  async change(userId: string, key: string, command: Command, access: Access) {
+  async change(
+    userId: string,
+    key: string,
+    command: Command,
+    access: Access,
+    correlationId: string,
+  ) {
     const requestHash = createHash("sha256").update(JSON.stringify(command)).digest("hex");
     const prior = async () => {
       const receipt = await this.db.inboxCommand.findUnique({
@@ -206,6 +212,27 @@ export class Inbox implements OnModuleDestroy {
             });
             if (!count) throw new InboxError(409);
           }
+          await tx.outboxEvent.create({
+            data: {
+              eventId: randomUUID(),
+              aggregateId: userId,
+              aggregateVersion: version,
+              eventType: "notification.preferences_updated",
+              schemaVersion: 1,
+              correlationId,
+              occurredAt: new Date(),
+              payloadJson: {
+                actorId: userId,
+                resourceType: "NotificationPreference",
+                safeChangeJson: {
+                  channel: input.channel,
+                  kind: input.kind,
+                  enabled: input.enabled,
+                  version,
+                },
+              },
+            },
+          });
           result = { version };
         } else if (scope) {
           if (

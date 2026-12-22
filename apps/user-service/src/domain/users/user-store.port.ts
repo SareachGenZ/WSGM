@@ -7,9 +7,9 @@ export interface CreateUserRecordInput {
   readonly displayName: string;
   readonly phone: string | null;
   readonly status: "INVITED" | "ACTIVE";
-  readonly locale: string;
-  readonly theme: string;
-  readonly timezone: string;
+  readonly locale?: string;
+  readonly theme?: string;
+  readonly timezone?: string;
   readonly actorUserId?: string;
   readonly correlationId: string;
   readonly now: Date;

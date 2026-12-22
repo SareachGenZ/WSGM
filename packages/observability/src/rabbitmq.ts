@@ -363,6 +363,29 @@ export class OutboxRelayRunner {
   }
 }
 
+/** Bind the durable audit queue before publishing, even if Audit starts later. */
+export function startAuditRelay(
+  db: OutboxPrismaClientLike,
+  options: {
+    brokerUrl: string;
+    queueName: string;
+    routingKey: string;
+    pollIntervalMs: number;
+    onError: () => void;
+  },
+): OutboxRelayRunner {
+  const runner = new OutboxRelayRunner(
+    createPrismaOutboxRelayAdapter(() => db),
+    new RabbitMqDomainPublisher(options.brokerUrl, {
+      queueName: options.queueName,
+      routingKeys: [options.routingKey],
+    }),
+    { pollIntervalMs: options.pollIntervalMs, onError: options.onError },
+  );
+  runner.start();
+  return runner;
+}
+
 export interface RabbitMqConsumerOptions {
   readonly brokerUrl: string;
   readonly queueName: string;
@@ -372,6 +395,7 @@ export interface RabbitMqConsumerOptions {
   readonly onMessage: (envelope: Record<string, unknown>) => Promise<void>;
   readonly onDeadLetter?: (reason: string, eventId: string | null) => void;
   readonly onDisconnect?: () => void;
+  readonly onSubscribed?: () => void;
 }
 
 /**
@@ -412,6 +436,7 @@ export class RabbitMqDomainConsumer {
       // Closing the connection lets the broker redeliver it after resubscription.
       void this.handle(channel, send, msg).catch(reconnect);
     });
+    this.options.onSubscribed?.();
   }
 
   private async handle(

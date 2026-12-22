@@ -12,6 +12,7 @@ import { giftQuery } from "@/lib/gifts/queries";
 import { giftValue, type Gift, type GiftPage } from "@/lib/gifts/model";
 import { GiftForm } from "./gift-form";
 import { GiftHistory } from "./gift-history";
+import { Photo } from "@/components/events/wedding-images";
 
 function Notice({ retry }: { retry?: () => void }) {
   return (
@@ -251,6 +252,15 @@ function Detail({ id, zone }: { id: string; zone: string }) {
             </div>
           )}
         </dl>
+        {g.type === "PHYSICAL" &&
+          g.fileIds?.map((fileId, index) => (
+            <Photo
+              key={scope.partition + g.eventId + fileId}
+              scope={scope}
+              id={fileId}
+              alt={"Gift photo " + (index + 1)}
+            />
+          ))}
       </section>
       <GiftHistory key={scope.partition + g.eventId + g.id} gift={g} zone={zone} />
     </>

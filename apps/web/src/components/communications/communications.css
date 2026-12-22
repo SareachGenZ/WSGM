@@ -1,3 +1,8 @@
+.account-page .mail-settings {
+  --rule: var(--border-subtle);
+  --wine: var(--wgms-primary);
+  padding-inline: 0;
+}
 .mail-row,
 .mail-settings {
   display: flex;

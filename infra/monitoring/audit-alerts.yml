@@ -1,0 +1,26 @@
+# Proposed thresholds for a private Prometheus scrape job named wgms-audit.
+groups:
+  - name: wgms-audit
+    rules:
+      - alert: AuditUnavailable
+        expr: up{job="wgms-audit"} == 0 or absent(up{job="wgms-audit"}) or wgms_audit_ready{job="wgms-audit"} == 0
+        for: 1m
+        labels: { severity: critical, owner: operations }
+        annotations:
+          summary: "Check the private scrape token, Audit readiness, PostgreSQL and the broker subscription."
+      - alert: AuditDeliveryStopped
+        expr: wgms_audit_subscribed{job="wgms-audit"} == 0
+        for: 2m
+        labels: { severity: critical, owner: operations }
+        annotations:
+          summary: "Check broker configuration and restore the Audit consumer before relying on audit completeness."
+      - alert: AuditDeadLetter
+        expr: increase(wgms_audit_dead_letters_total{job="wgms-audit"}[10m]) > 0
+        labels: { severity: critical, owner: operations }
+        annotations:
+          summary: "Inspect the private Audit dead-letter queue and follow the single-message replay procedure."
+      - alert: AuditWriteFailure
+        expr: increase(wgms_audit_ingest_failures_total{job="wgms-audit"}[5m]) > 0 or increase(wgms_audit_export_failures_total{job="wgms-audit"}[5m]) > 0
+        labels: { severity: warning, owner: operations }
+        annotations:
+          summary: "Check migrations, permissions and event validation. Use a request correlation ID for investigation."

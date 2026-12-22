@@ -3,7 +3,8 @@ export interface ShellNavItem {
   readonly label: string;
   readonly href: string;
   readonly section: "workspace" | "admin" | "account";
-  readonly requiredPlatformPermission?: "users.manage" | "roles.read";
+  readonly requiredPlatformPermission?:
+    "users.manage" | "roles.read" | "settings.platform.manage" | "audit.read.platform";
 }
 
 export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
@@ -24,7 +25,21 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
     section: "admin",
     requiredPlatformPermission: "roles.read",
   },
+  {
+    id: "admin-settings",
+    label: "Platform settings",
+    href: "/admin/settings",
+    section: "admin",
+    requiredPlatformPermission: "settings.platform.manage",
+  },
   { id: "settings", label: "Settings", href: "/settings", section: "account" },
+  {
+    id: "admin-audit",
+    label: "Audit history",
+    href: "/admin/audit",
+    section: "admin",
+    requiredPlatformPermission: "audit.read.platform",
+  },
 ];
 
 /**

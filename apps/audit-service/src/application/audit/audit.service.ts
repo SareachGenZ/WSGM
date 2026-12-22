@@ -1,4 +1,7 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { DOMAIN_EVENT_TYPES } from "@wgms/contracts";
+import { auditCsv } from "../../domain/audit/export.js";
 import {
   normalizeIncomingAuditEnvelope,
   type AuditLogQueryDto,
@@ -17,24 +20,64 @@ import {
  */
 @Injectable()
 export class AuditService {
-  private readonly logger = new Logger(AuditService.name);
+  readonly metrics = {
+    persisted: 0,
+    duplicates: 0,
+    ingest_failures: 0,
+    exports: 0,
+    export_failures: 0,
+    dead_letters: 0,
+    disconnects: 0,
+    readiness_failures: 0,
+  };
+  subscribed = false;
 
   constructor(@Inject(AUDIT_STORE_PORT) private readonly store: AuditStorePort) {}
 
   async recordIncomingEvent(rawEnvelope: unknown): Promise<RecordAuditOutcome> {
-    const entry = normalizeIncomingAuditEnvelope(rawEnvelope);
-    const outcome = await this.store.recordAuditEntryIdempotently(entry);
-    if (outcome.persisted) {
-      this.logger.log(
-        `Persisted audit entry ${JSON.stringify({
-          action: entry.action,
-          resourceType: entry.resourceType,
-          sourceEventId: entry.sourceEventId,
-          correlationId: entry.correlationId,
-        })}`,
+    try {
+      const outcome = await this.store.recordAuditEntryIdempotently(
+        normalizeIncomingAuditEnvelope(rawEnvelope),
       );
+      if (outcome.persisted) this.metrics.persisted++;
+      if (outcome.duplicate) this.metrics.duplicates++;
+      return outcome;
+    } catch (error) {
+      this.metrics.ingest_failures++;
+      throw error;
     }
-    return outcome;
+  }
+
+  async exportPage(
+    eventId: string | null,
+    actorId: string,
+    correlationId: string,
+    query: EventAuditQueryDto,
+  ) {
+    try {
+      const page =
+        eventId === null
+          ? await this.queryPlatformAuditLogs(query)
+          : await this.queryEventAuditLogs(eventId, query);
+      const bytes = auditCsv(page.items, eventId);
+      const receipt = await this.store.recordAuditEntryIdempotently({
+        sourceEventId: randomUUID(),
+        eventId,
+        actorId,
+        correlationId,
+        occurredAt: new Date(),
+        action: DOMAIN_EVENT_TYPES.AUDIT_EXPORTED,
+        resourceType: "AuditExport",
+        resourceId: randomUUID(),
+        safeChangeJson: { format: "csv", rows: page.items.length, hasMore: page.hasMore },
+      });
+      if (!receipt.persisted) throw new Error("Audit receipt unavailable");
+      this.metrics.exports++;
+      return { bytes, hasMore: page.hasMore };
+    } catch (error) {
+      this.metrics.export_failures++;
+      throw error;
+    }
   }
 
   async queryPlatformAuditLogs(query: AuditLogQueryDto): Promise<AuditEntryPage> {

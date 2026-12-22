@@ -10,7 +10,11 @@ import {
   Param,
   Post,
   Query,
+  Res,
+  StreamableFile,
 } from "@nestjs/common";
+import type { ServerResponse } from "node:http";
+import type { EventAuditQueryDto } from "../../domain/audit/audit-entry.entity.js";
 import { randomUUID } from "node:crypto";
 import {
   AuthzDependencyUnavailableError,
@@ -173,9 +177,10 @@ export class AuditQueryController {
     @Headers("authorization") authorizationHeader?: string,
     @Headers("x-actor-id") actorIdHeader?: string,
     @Headers("x-correlation-id") correlationHeader?: string,
+    @Res({ passthrough: true }) response?: ServerResponse,
   ) {
     const correlationId = resolveCorrelationId(correlationHeader);
-    await authorizeAuditRead({
+    const actorId = await authorizeAuditRead({
       env: this.env,
       authorizationHeader,
       actorIdHeader,
@@ -187,6 +192,8 @@ export class AuditQueryController {
       throw buildErrorException(400, "VALIDATION_ERROR", "Invalid audit log query", correlationId);
     }
 
+    if (parsed.data.format === "csv")
+      return this.download(null, actorId, correlationId, parsed.data, response);
     const page = await this.audit.queryPlatformAuditLogs(parsed.data);
     return {
       data: page.items,
@@ -206,12 +213,13 @@ export class AuditQueryController {
     @Headers("authorization") authorizationHeader?: string,
     @Headers("x-actor-id") actorIdHeader?: string,
     @Headers("x-correlation-id") correlationHeader?: string,
+    @Res({ passthrough: true }) response?: ServerResponse,
   ) {
     const correlationId = resolveCorrelationId(correlationHeader);
     if (!UUID_REGEX.test(eventId)) {
       throw buildErrorException(400, "VALIDATION_ERROR", "Invalid event ID", correlationId);
     }
-    await authorizeAuditRead({
+    const actorId = await authorizeAuditRead({
       env: this.env,
       authorizationHeader,
       actorIdHeader,
@@ -224,6 +232,8 @@ export class AuditQueryController {
       throw buildErrorException(400, "VALIDATION_ERROR", "Invalid audit log query", correlationId);
     }
 
+    if (parsed.data.format === "csv")
+      return this.download(eventId.toLowerCase(), actorId, correlationId, parsed.data, response);
     const page = await this.audit.queryEventAuditLogs(eventId, parsed.data);
     return {
       data: page.items,
@@ -233,6 +243,31 @@ export class AuditQueryController {
       },
       correlationId,
     };
+  }
+  private async download(
+    scope: string | null,
+    actorId: string,
+    correlationId: string,
+    query: EventAuditQueryDto,
+    response?: ServerResponse,
+  ) {
+    try {
+      const { bytes, hasMore } = await this.audit.exportPage(scope, actorId, correlationId, query);
+      response?.setHeader("X-Audit-Has-More", String(hasMore));
+      response?.setHeader("X-Correlation-Id", correlationId);
+      response?.setHeader("X-Content-Type-Options", "nosniff");
+      return new StreamableFile(bytes, {
+        type: "text/csv; charset=utf-8",
+        disposition: 'attachment; filename="audit-page.csv"',
+      });
+    } catch {
+      throw buildErrorException(
+        503,
+        "SERVICE_UNAVAILABLE",
+        "Audit export unavailable",
+        correlationId,
+      );
+    }
   }
 }
 

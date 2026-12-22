@@ -1,3 +1,5 @@
+import type { ServiceEnv } from "./config/env.js";
+import { ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
 import { OwnerProvisioner } from "./provisioning.js";
 import type { UserOwnerClient } from "./owner-client.js";
 import { transitionEvent, type EventAccess } from "./lifecycle.js";
@@ -27,6 +29,9 @@ const metadata = z
     description: optionalText,
   })
   .refine((value) => Object.keys(value).length > 1);
+const cover = z
+  .strictObject({ expectedVersion, coverImage: z.uuid().toLowerCase().nullable() })
+  .transform(({ expectedVersion, coverImage }) => ({ expectedVersion, coverFileId: coverImage }));
 const currencies = ["KHR", "USD"] as const;
 const settings = z.strictObject({
   expectedVersion,
@@ -53,7 +58,35 @@ function present(
 }
 
 export class EventDetails {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(
+    private readonly db: PrismaClient,
+    private readonly env?: ServiceEnv,
+  ) {}
+  private async checkCover(
+    eventId: string,
+    fileId: string,
+    actorId: string,
+    correlationId: string,
+  ) {
+    const { FILE_SERVICE_ORIGIN: origin, INTERNAL_SERVICE_TOKEN: token } = this.env ?? {};
+    if (!origin || !token) throw new ServiceUnavailableException();
+    const res = await fetch(new URL("/internal/events/" + eventId + "/images/" + fileId, origin), {
+      headers: {
+        authorization: "Bearer " + token,
+        "x-actor-id": actorId,
+        "x-correlation-id": correlationId,
+      },
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    }).catch(() => null);
+    if (res?.status === 404) throw new UnprocessableEntityException("Invalid wedding image");
+    if (res?.status === 403) throw new ForbiddenException();
+    if (!res?.ok) throw new ServiceUnavailableException();
+    const result = await res.json();
+    if (result?.data?.id !== fileId || result.data.eventId !== eventId)
+      throw new UnprocessableEntityException("Invalid wedding image");
+  }
   async directory(client: UserOwnerClient, userId: string, correlationId: string, query: unknown) {
     const parsed = z
       .strictObject({
@@ -152,7 +185,7 @@ export class EventDetails {
     });
   }
 
-  async read(eventId: string, resource: Resource) {
+  async read(eventId: string, resource: Resource, includeCurrencies = false) {
     // Prisma may fetch the relation in a second statement. Keep version and settings consistent.
     const event = await this.db.$transaction(
       (tx) =>
@@ -163,7 +196,10 @@ export class EventDetails {
       { isolationLevel: "RepeatableRead" },
     );
     if (!event) throw new NotFoundException("Event not found");
-    return present(event, resource);
+    const data = present(event, resource);
+    if (resource === "metadata" && includeCurrencies)
+      return { ...data, allowedCurrencies: event.settings?.allowedCurrencies ?? currencies };
+    return data;
   }
 
   async update(
@@ -173,9 +209,11 @@ export class EventDetails {
     actorId: string,
     correlationId: string,
   ) {
-    const parsed = (resource === "settings" ? settings : metadata).safeParse(input);
+    const parsed = (resource === "settings" ? settings : metadata.or(cover)).safeParse(input);
     if (!parsed.success) throw new UnprocessableEntityException("Invalid event update");
     const { expectedVersion, ...changes } = parsed.data;
+    if ("coverFileId" in changes && changes.coverFileId)
+      await this.checkCover(eventId, changes.coverFileId, actorId, correlationId);
     const version = expectedVersion + 1;
     return this.db.$transaction(async (tx) => {
       // Acquire the same aggregate version as lifecycle commands before writing either resource.

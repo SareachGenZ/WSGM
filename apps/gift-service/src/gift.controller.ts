@@ -45,12 +45,13 @@ export class ReconciliationController {
     @Inject(GiftReads) private readonly reads: GiftReads,
   ) {}
 
-  @Get("reconciliation")
+  @Get(["reconciliation", "attachments/:fileId"])
   @Header("Cache-Control", "private, no-store")
   async reconcile(
     @Param("eventId") eventId: string,
     @Headers() headers: Record<string, string | undefined>,
     @Query() query: Record<string, unknown>,
+    @Param("fileId") fileId?: string,
   ) {
     const correlationId = uuidSchema.safeParse(headers["x-correlation-id"]).data ?? randomUUID();
     try {
@@ -62,6 +63,15 @@ export class ReconciliationController {
         throw new UnauthorizedException();
       if (!uuidSchema.safeParse(eventId).success || Object.keys(query).length)
         throw new BadRequestException();
+      if (fileId !== undefined) {
+        if (!uuidSchema.safeParse(fileId).success) throw new BadRequestException();
+        return await this.reads.attachment(
+          eventId.toLowerCase(),
+          fileId.toLowerCase(),
+          actorId.toLowerCase(),
+          correlationId,
+        );
+      }
       return await this.reads.reconcile(
         eventId.toLowerCase(),
         actorId.toLowerCase(),
@@ -74,7 +84,7 @@ export class ReconciliationController {
         {
           error: {
             code: codes[status] ?? "SERVICE_UNAVAILABLE",
-            message: "Reconciliation unavailable",
+            message: fileId ? "Attachment unavailable" : "Reconciliation unavailable",
             fieldErrors: [],
           },
           correlationId,
