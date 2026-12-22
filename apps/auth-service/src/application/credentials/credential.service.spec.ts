@@ -178,6 +178,7 @@ describe("CredentialService and Argon2PasswordHasher (WG-S2-01)", () => {
     );
   });
 
+  // Rotation, verification and rehash share one timeout across several real Argon2 operations.
   it("enforces disabled status, password rotation, optimistic concurrency, and legacy rehash", async () => {
     const store = new InMemoryCredentialStore();
     const hasher = new Argon2PasswordHasher();
@@ -255,5 +256,5 @@ describe("CredentialService and Argon2PasswordHasher (WG-S2-01)", () => {
     } finally {
       rehashSpy.mockRestore();
     }
-  });
+  }, 30_000);
 });

@@ -1358,6 +1358,9 @@ All six baseline documents (`Docs/PROJECT_PROPOSAL.md`, `Docs/PRD.md`, `Docs/Des
 
   - 2026-12-21 WG-S10-07 [dependency and proposed commit review](WG-S10-review.md#proposed-commit), Windows pnpm 12.28.0, `fix/WG-S10-07-settings-audit` at `f997244`. Root `pnpm -r why glob --prod` returned no paths. `pnpm -r why glob --dev` returned Jest and coverage tooling after rerunning without output truncation. `pnpm audit --prod --audit-level moderate` reported no known vulnerabilities. All three completed with exit 0. GHSA-c6wh-w8c3-cv3g remains open for development tooling. No dependency changes. Proposed scope includes 140 paths and all five migrations, excluding editor settings. No commit, push or PR. Product and QA review pending.
 
+  - 2026-12-22 WG-S10-07, [PR #7](https://github.com/SareachGenZ/WSGM/pull/7), branch `fix/WG-S10-07-settings-audit` at `b23a138`. [CI run 50949739934](https://github.com/SareachGenZ/WSGM/actions/runs/50949739934) passed migration, format, build, lint, type, dependency and secret checks. Tests failed on the five-second WG-S2-01 rotation and legacy rehash timeout. Applied the existing 30-second Auth test precedent only to that case. Assertions and production Argon2 parameters unchanged.
+  - Windows, root `pnpm --filter @wgms/auth-service exec jest --runInBand --silent src/application/credentials/credential.service.spec.ts` passed 3/3. Parallel `pnpm run test` exited 1 with five-second timeouts in Auth and Gateway. `pnpm -r --workspace-concurrency=1 --if-present test` exited 0 with 407 Jest tests passing and no global timeout override. Scoped Prettier and `git diff --check` passed. Hosted rerun and reviewer acceptance pending.
+
 - [ ] **WG-S10-08 — Approve G4**
   - Priority: P0/P1; dependencies: WG-S10-07.
   - Acceptance/evidence: Product and QA approve complete initial scope and document conditional decisions.
