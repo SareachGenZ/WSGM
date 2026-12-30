@@ -18,10 +18,11 @@ const context = () => ({ eventId, actorId, idempotencyKey: uuid(), correlationId
 const base = { guestId: uuid(), sessionId: uuid(), collectedAt: new Date().toISOString() };
 const cash = (currency, amount) => ({ ...base, type: "CASH", currency, amount });
 const item = { ...base, type: "PHYSICAL", description: "Synthetic item" };
-const service = new GiftSubmission(db, async (scope) => ({
+const admit = async (scope) => ({
   ...scope,
   allowedCurrencies: ["KHR", "USD"],
-}));
+});
+const service = new GiftSubmission(db, admit);
 const submit = (draft) => service.submit(context(), draft);
 const status = (code) => (error) => error.getStatus?.() === code;
 
@@ -75,6 +76,60 @@ async function interrupted() {
   }
 }
 
+// Run in a separate wedding so the ledger oracle keeps its original counts.
+async function raceAfterRollback() {
+  const scope = { ...context(), eventId: uuid() };
+  const where = { eventId: scope.eventId };
+  const outbox = { eventIdScope: scope.eventId };
+  const counts = () =>
+    Promise.all([
+      db.gift.count({ where }),
+      db.giftRevision.count({ where }),
+      db.idempotencyRecord.count({ where }),
+      db.outboxEvent.count({ where: outbox }),
+    ]);
+  const broken = db.$extends({
+    query: {
+      outboxEvent: {
+        create() {
+          throw new Error("forced submission rollback");
+        },
+      },
+    },
+  });
+  await assert.rejects(
+    new GiftSubmission(broken, admit).submit(scope, cash("USD", "17.25")),
+    /forced submission rollback/,
+  );
+  assert.deepEqual(await counts(), [0, 0, 0, 0]);
+  const amounts = ["17.25", "18.50", "17.25", "18.50"];
+  const attempt = (amount) =>
+    service.submit({ ...scope, correlationId: uuid() }, cash("USD", amount));
+  const results = await Promise.allSettled(amounts.map(attempt));
+  const accepted = results.filter((result) => result.status === "fulfilled");
+  assert.equal(accepted.length, 2);
+  const receipt = accepted[0].value;
+  for (const [index, result] of results.entries()) {
+    if (amounts[index] === receipt.amount) {
+      assert.equal(result.status, "fulfilled");
+      assert.deepEqual(result.value, receipt);
+    } else {
+      assert.equal(result.status, "rejected");
+      assert.equal(result.reason.getStatus?.(), 409);
+    }
+  }
+  assert.deepEqual(await attempt(receipt.amount), receipt);
+  assert.deepEqual(await counts(), [1, 1, 1, 1]);
+  const revision = await db.giftRevision.findFirstOrThrow({ where });
+  assert.equal(revision.giftId, receipt.id);
+  assert.equal(revision.amount.toFixed(2), receipt.amount);
+  assert.equal((await db.idempotencyRecord.findFirstOrThrow({ where })).resultRef, receipt.id);
+  assert.equal((await db.outboxEvent.findFirstOrThrow({ where: outbox })).aggregateId, receipt.id);
+  console.log(
+    "PASS WG-S11-02 submission rollback, concurrent matching and conflicting retries, one receipt and outbox event",
+  );
+}
+
 // Use the existing database constraints to seed independent decisions until S6.
 async function verify(gift) {
   const revision = await db.giftRevision.findFirstOrThrow({
@@ -112,6 +167,7 @@ async function totals() {
 
 try {
   const { key, original } = await interrupted();
+  await raceAfterRollback();
   for (const invalid of [
     cash("USD", "0"),
     cash("USD", "1.001"),

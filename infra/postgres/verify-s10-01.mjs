@@ -118,9 +118,15 @@ export async function startFiles({
   const origin = await app.getUrl();
   await writeFile(tokenFile, uuid(), { flag: "wx", mode: 0o600 });
   const { db } = app.get(Uploads);
+  const counts = async () => [
+    await db.fileObject.count(),
+    await db.uploadIntent.count(),
+    objects.size,
+  ];
   return {
     origin,
     bytes,
+    counts,
     async receivePhoto(id) {
       const file = await db.fileObject.findUniqueOrThrow({ where: { id } });
       assert.equal(file.status, "INTENT");
@@ -164,11 +170,6 @@ export async function startFiles({
       await create({ ownerType: "EVENT", ownerId: evB }, 404, uuid(), tok.ownerA);
       await create({ ownerType: "GUEST", ownerId: uuid() }, 404);
       await create({ ownerType: "GUEST", ownerId: guestId });
-      const counts = async () => [
-        await db.fileObject.count(),
-        await db.uploadIntent.count(),
-        objects.size,
-      ];
       const beforeInvalid = await counts();
       for (const invalid of [
         { objectKey: "other" },

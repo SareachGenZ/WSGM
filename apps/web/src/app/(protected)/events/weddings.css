@@ -1,6 +1,6 @@
 .weddings {
-  --wine: #802842;
-  --ink: color-mix(in srgb, var(--foreground) 65%, #cb5771);
+  --wine: var(--wgms-primary-start);
+  --ink: var(--wgms-primary);
   --rule: var(--border-subtle);
   width: 100%;
   display: grid;
@@ -9,15 +9,15 @@
   overflow-wrap: anywhere;
 }
 .weddings h1 {
-  font-size: clamp(1.65rem, 4vw, 2.15rem);
-  font-weight: 720;
-  letter-spacing: -0.04em;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1.18;
 }
 .weddings h2,
 .weddings legend {
-  font-size: 1.13rem;
-  font-weight: 650;
+  font-size: var(--text-lg);
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .weddings p,
@@ -27,12 +27,12 @@
 }
 .weddings p {
   margin-top: 0.5rem;
-  font-size: 0.94rem;
+  font-size: var(--text-base);
 }
 .weddings a,
 .weddings button {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   cursor: pointer;
 }
 .weddings a {
@@ -60,27 +60,23 @@
   margin-top: 0.3rem;
 }
 .wedding-panel {
-  border-radius: 1.1rem;
+  border-radius: 0.75rem;
   background: var(--surface);
   border: 1px solid var(--rule);
-  box-shadow: 0 3px 14px rgb(54 32 61 / 0.035);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 .wedding-section,
 .wedding-editor fieldset,
 .wedding-empty {
-  padding: clamp(1.1rem, 3vw, 2rem);
+  padding: clamp(1rem, 2vw, 1.25rem);
 }
 .wedding-empty {
   display: grid;
   justify-items: center;
   text-align: center;
   padding-block: 4rem;
-  background: radial-gradient(
-    ellipse at top,
-    color-mix(in srgb, #cc9952 10%, transparent),
-    transparent 70%
-  );
+  background: var(--surface);
 }
 .wedding-empty svg {
   color: var(--ink);
@@ -93,7 +89,7 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border-radius: 0.7rem;
+  border-radius: 0.5rem;
   padding: 0.6rem 1rem;
   gap: 0.5rem;
 }
@@ -102,20 +98,26 @@
   color: white;
 }
 .weddings .wedding-primary:hover {
-  background: #671d36;
+  background: var(--wgms-primary-end);
   text-decoration: none;
 }
 .weddings .wedding-secondary {
   border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--foreground);
+}
+.weddings .wedding-secondary:hover {
   background: var(--surface-muted);
+  text-decoration: none;
 }
 .weddings .wedding-danger,
 .weddings [role="alert"] {
-  color: var(--ink);
+  color: light-dark(#b91c1c, #fca5a5);
 }
 .weddings [role="alert"] {
   padding: 1rem;
-  background: var(--surface-muted);
+  border-radius: 0.5rem;
+  background: light-dark(#fef2f2, #451a24);
 }
 .weddings button:disabled {
   opacity: 0.65;
@@ -139,21 +141,61 @@
 .weddings label {
   display: grid;
   gap: 0.45rem;
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   font-weight: 600;
   min-width: 0;
 }
-.weddings input,
+.weddings label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+.weddings input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  cursor: pointer;
+  accent-color: var(--wgms-primary-start);
+}
+.weddings input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 32rem;
+  padding: 0.35rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 0.625rem;
+  background: var(--background);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  cursor: pointer;
+}
+.weddings input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.4rem;
+  background: var(--wgms-orchid-soft);
+  color: var(--wgms-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+.weddings input[type="file"]:hover {
+  border-color: var(--wgms-primary);
+}
+.weddings input:not(:where([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])),
 .weddings select,
 .weddings textarea {
   width: 100%;
   min-width: 0;
   min-height: 44px;
   padding: 0.65rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--foreground) 24%, var(--surface));
-  border-radius: 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
   font-weight: 400;
-  font-size: 1rem;
+  font-size: var(--text-base);
   background: var(--surface);
 }
 .weddings :is(a, button, input, select, textarea):focus-visible {
@@ -170,21 +212,21 @@
 .weddings table {
   width: 100%;
   text-align: left;
-  font-size: 0.92rem;
+  font-size: var(--text-base);
   table-layout: fixed;
 }
 .weddings th,
 .weddings td {
-  padding: 1.15rem;
+  padding: 0.875rem 1.25rem;
 }
 .weddings th,
 .weddings dt {
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
 .weddings th {
-  background: var(--surface-muted);
+  background: color-mix(in srgb, var(--surface-muted) 60%, var(--surface));
   padding-block: 0.75rem;
 }
 .weddings th:first-child {
@@ -201,16 +243,16 @@
 }
 .weddings small {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 400;
   margin-top: 0.2rem;
 }
 .wedding-status {
   display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 650;
-  border-radius: 2rem;
-  padding: 0.32rem 0.72rem;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  border-radius: 0.375rem;
+  padding: 0.2rem 0.5rem;
   background: var(--surface-muted);
 }
 .wedding-status[data-status="ACTIVE"],

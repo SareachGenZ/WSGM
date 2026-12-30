@@ -1,10 +1,31 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
+
+export async function downloadedSummary(profile, eventId) {
+  const csv = await downloadedCsv(profile, /^gift-summary-[a-f0-9-]{36}\.csv$/);
+  assert.ok(csv.includes(eventId) && csv.includes("Wedding gift summary"));
+  return csv;
+}
+
+export async function downloadedCsv(profile, pattern) {
+  return (await downloadedFile(profile, pattern)).toString("utf8");
+}
+
+export async function downloadedFile(profile, pattern) {
+  for (let i = 0; i < 60; i++) {
+    const name = (await readdir(profile)).find((entry) => pattern.test(entry));
+    if (name) {
+      return readFile(join(profile, name));
+    }
+    await delay(100);
+  }
+  assert.fail("Missing browser download matching " + pattern);
+}
 
 // Optional local smoke test. Use an isolated profile with the synthetic fixture only.
 export async function withBrowser(
@@ -92,7 +113,7 @@ export async function withBrowser(
         );
       }
     }
-    await signIn(cookie);
+    if (cookie) await signIn(cookie);
     const resize = (width) =>
       command("Emulation.setDeviceMetricsOverride", {
         width,

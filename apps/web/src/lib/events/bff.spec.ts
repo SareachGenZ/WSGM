@@ -63,3 +63,46 @@ it("rejects another wedding's dashboard and unrecognized filters", async () => {
   expect(await (await dashboard()).json()).toEqual(data);
   expect(request).toHaveBeenCalledWith("/api/v1/events/" + id + "/dashboard", expect.anything());
 });
+
+it("queries one wedding's collection dates and preserves the four card values", async () => {
+  const filters = { from: "2026-12-01", to: "2026-12-25" };
+  const gifts = {
+    records: 8,
+    cash: 6,
+    physical: 2,
+    verified: 4,
+    awaitingVerification: 3,
+    verifiedCash: { USD: "123.45", KHR: "85000" },
+    trend: [],
+    recentCollections: [],
+    recentActivity: [],
+    freshness: { status: "UNCONFIRMED", lastGiftAppliedAt: null },
+  };
+  const data = {
+    eventId: id,
+    timezone: "Asia/Phnom_Penh",
+    checkedAt: "2026-12-25T01:00:00Z",
+    filters,
+    gifts,
+  };
+  request.mockResolvedValueOnce({ data });
+  const query = "?view=dashboard&from=2026-12-01&to=2026-12-25";
+  const result = await read(id, "current", query);
+  expect(result.status).toBe(200);
+  expect((await result.json()).gifts).toEqual(gifts);
+  expect(request).toHaveBeenCalledWith(
+    "/api/v1/events/" + id + "/dashboard?from=2026-12-01&to=2026-12-25",
+    expect.anything(),
+  );
+  request.mockResolvedValueOnce({ data: { ...data, filters: {} } });
+  expect((await read(id, "current", query)).status).toBe(503);
+});
+it.each([
+  "from=2026-02-30",
+  "to=2026-01-01&from=2026-01-02",
+  "view=dashboard",
+  "from=2026-01-01&from=2026-01-02",
+])("rejects invalid dashboard queries: %s", async (extra) => {
+  expect((await read(id, "current", "?view=dashboard&" + extra)).status).toBe(400);
+  expect(request).not.toHaveBeenCalled();
+});

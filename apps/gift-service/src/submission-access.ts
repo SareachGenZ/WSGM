@@ -8,6 +8,7 @@ import type { CheckSubmissionAccess } from "./submission.js";
 const eventSchema = z.object({
   eventId: z.uuid(),
   status: z.enum(EVENT_STATUSES),
+  timezone: z.string().min(1).optional(),
   allowedCurrencies: z
     .array(z.enum(CURRENCY_CODES))
     .min(1)

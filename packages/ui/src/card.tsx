@@ -9,7 +9,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[16px] border border-[var(--border-subtle,#e7e8f5)] bg-[var(--surface,#ffffff)] p-6 shadow-[0_2px_10px_rgba(55,67,125,0.04)]",
+        "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 shadow-[var(--card-shadow)]",
         className,
       )}
       {...rest}
@@ -39,6 +39,16 @@ export function CardTitle({
   return <h2 className={cn("text-lg font-semibold tracking-tight", className)}>{children}</h2>;
 }
 
+export function CardDescription({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return <p className={cn("text-xs text-[var(--text-muted,#6b7280)]", className)}>{children}</p>;
+}
+
 export function CardContent({
   className,
   children,
@@ -47,4 +57,23 @@ export function CardContent({
   readonly children: ReactNode;
 }) {
   return <div className={cn("text-sm", className)}>{children}</div>;
+}
+
+export function CardFooter({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "mt-4 flex items-center gap-2 border-t border-[var(--border-subtle,#e5e7eb)] pt-4",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }

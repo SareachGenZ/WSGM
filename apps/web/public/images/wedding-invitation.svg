@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 220" fill="none">
+ <defs>
+  <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#ffdbeb"/></linearGradient>
+  <linearGradient id="seal" x2=".4" y2="1"><stop stop-color="#ffe7ae"/><stop offset="1" stop-color="#eea558"/></linearGradient>
+  <path id="star" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="#ffebbe"/>
+  <g id="sprig">
+   <path d="M0 0Q-38-37-37-107" stroke="#ffdbeb" stroke-width="1.8"/>
+   <path d="M-37-101Q-56-114-41-136Q-26-120-37-101M-34-73Q-56-79-62-102Q-37-97-34-73M-34-78Q-36-101-14-109Q-14-88-34-78M-24-42Q-52-44-62-67Q-36-68-24-42M-26-48Q-30-72-9-83Q-6-63-26-48" fill="#ffc5df"/>
+  </g>
+ </defs>
+ <circle cx="190" cy="117" r="109" fill="#fff" opacity=".07"/>
+ <circle cx="190" cy="117" r="132" stroke="#fff" opacity=".18"/>
+ <use href="#sprig" transform="translate(113 183) rotate(-12)"/>
+ <use href="#sprig" transform="translate(259 185) scale(-1 1) rotate(-22)"/>
+ <use href="#star" x="75" y="32"/><use href="#star" x="306" y="58"/><use href="#star" x="340" y="155"/><use href="#star" x="45" y="160"/>
+ <g transform="rotate(-7 190 112)">
+  <rect x="104" y="92" width="180" height="108" rx="9" fill="#831843" opacity=".28"/>
+  <path d="M100 91Q100 86 105 83L184 28Q190 24 196 28L275 83Q280 86 280 91V180Q280 190 270 190H110Q100 190 100 180Z" fill="#f69abe"/>
+  <rect x="116" y="40" width="148" height="137" rx="6" fill="#fffaf3"/>
+  <rect x="123" y="47" width="134" height="122" rx="3" stroke="#f1cb86"/>
+  <g stroke="#d69a3b" stroke-width="3"><circle cx="183" cy="74" r="12"/><circle cx="197" cy="74" r="12"/></g>
+  <path d="M158 99H222M172 108H208" stroke="#dea7bd" stroke-width="3" stroke-linecap="round"/>
+  <path d="M100 88L190 145L280 88V181Q280 190 270 190H110Q100 190 100 181Z" fill="url(#paper)"/>
+  <path d="M102 185L190 134L278 185Q276 190 270 190H110Q104 190 102 185" fill="#fff0f6"/>
+  <path d="M103 185L190 134L277 185" stroke="#f1bdd4" stroke-width="1.5"/>
+  <circle cx="190" cy="140" r="19" fill="url(#seal)"/>
+  <circle cx="190" cy="140" r="15" stroke="#fef3c7"/>
+  <path d="M190 149C184 144 180 141 180 137C180 131 187 130 190 135C193 130 200 131 200 137C200 141 196 144 190 149" fill="#fff7ed"/>
+ </g>
+</svg>

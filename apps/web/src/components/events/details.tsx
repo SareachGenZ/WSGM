@@ -95,17 +95,17 @@ export function WeddingDetails({ id, edit }: { id: string; edit: boolean }) {
       </section>
       {w.allowedCurrencies && (
         <WeddingCurrencies
-          key={w.id + w.version}
+          key={`currencies:${w.id}:${w.version}`}
           id={w.id}
           version={w.version}
           currencies={w.allowedCurrencies}
           locked={locked}
         />
       )}
-      <WeddingImages key={w.id} wedding={w} editable={editable} />
+      <WeddingImages key={`images:${w.id}`} wedding={w} editable={editable} />
       {meta.canTransition && (
         <Lifecycle
-          key={w.id + w.version}
+          key={`lifecycle:${w.id}:${w.version}`}
           id={id}
           status={w.status}
           version={w.version}

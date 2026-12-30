@@ -4,6 +4,7 @@ import { PrismaClient } from "../../apps/collection-service/generated/prisma/ind
 
 export async function verifyGiftWeb({
   webOrigin,
+  webOwnerB,
   webCollector,
   webViewer,
   evA,
@@ -72,7 +73,31 @@ export async function verifyGiftWeb({
     assert.equal((await post(webOrigin, { ...draft, amount: "13" })).status, 409);
     assert.equal((await (await get("list")).json()).data.length, 1);
     assert.equal((await (await get(data.id)).json()).data.id, data.id);
+    // AT-01: deny both the real event path and a foreign ID under the caller's event.
+    for (const [eventId, expected] of [
+      [evA, 403],
+      [evB, 404],
+    ]) {
+      const gateway = await api(tok.ownerB, "GET", "/events/" + eventId + "/gifts/" + data.id);
+      const web = await fetch(webOrigin + "/api/bff/gifts/" + eventId + "/" + data.id, {
+        headers: { cookie: webOwnerB.cookie, "x-wgms-partition": webOwnerB.partition },
+        redirect: "manual",
+      });
+      for (const [layer, status, body] of [
+        ["Gateway", gateway.status, gateway.text],
+        ["Web", web.status, await web.text()],
+      ]) {
+        assert.equal(status, expected, layer + " gift isolation returned " + status);
+        assert.equal(JSON.parse(body).data, undefined);
+        for (const marker of [data.id, g1.id, session.id, ids.collector, data.amount])
+          assert.ok(!body.includes(marker), layer + " disclosed private gift data");
+      }
+    }
+    console.log(
+      "PASS AT-01 foreign owner denied and foreign gift hidden under own event on Gateway and Web",
+    );
     console.log("PASS WG-S5-06 authenticated web routes, origin, permissions, retries and reads");
+    return { draft, key, giftId: data.id };
   } finally {
     await db.$disconnect();
   }

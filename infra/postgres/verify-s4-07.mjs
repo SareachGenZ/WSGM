@@ -157,6 +157,7 @@ async function main(relays) {
     ids.platformAdminOnly,
   ];
   const spawned = [];
+  let verifyLogs;
   let files;
 
   try {
@@ -646,6 +647,26 @@ async function main(relays) {
       });
       return;
     }
+    if (process.env.WGMS_TEST_ACCOUNT_CHROME) {
+      const { verifyAccountKeyboard } = await import("./verify-s11-account.mjs");
+      await userPrisma.userPreference.create({ data: { userId: ids.ownerA } });
+      const guest = await api(tok.ownerA, "POST", "/events/" + evA + "/guests", {
+        name: "Keyboard Guest",
+        email: "keyboard@example.test",
+        expectedAttendanceStatus: "ACCEPTED",
+      });
+      assert.equal(guest.status, 201);
+      await verifyAccountKeyboard({
+        webOrigin,
+        evA,
+        guestId: guest.json.data.id,
+        email: emails[ids.ownerA],
+        password,
+        api,
+        token: tok.ownerA,
+      });
+      return;
+    }
     if (notificationOrigin) {
       const { verifyInbox } = await import("./verify-s9-04.mjs");
       await verifyInbox({
@@ -758,9 +779,7 @@ async function main(relays) {
     assert.equal(anonBff.status, 401);
 
     // 3. Authenticated Next.js SSR + BFF verification across Owner A, Owner B, Collector, Viewer, Platform Admin
-    const webAuth = async (email) => {
-      const jar = await signInWeb(webOrigin, email, password);
-      const cookie = formatCookieJar(jar);
+    const loadSession = async (cookie) => {
       const eventsHtml = await (
         await fetch(`${webOrigin}/events/${evA}/guests`, { headers: { cookie } })
       ).text();
@@ -768,12 +787,29 @@ async function main(relays) {
       assert.ok(partition, "Expected SSR cachePartition in protected layout");
       return { cookie, partition };
     };
+    const webAuth = async (email) =>
+      loadSession(formatCookieJar(await signInWeb(webOrigin, email, password)));
 
     const webOwnerA = await webAuth(emails[ids.ownerA]);
     const webOwnerB = await webAuth(emails[ids.ownerB]);
     const webCollector = await webAuth(emails[ids.collector]);
     const webViewer = await webAuth(emails[ids.viewer]);
     const webAdmin = await webAuth(emails[ids.platformAdminOnly]);
+    if (process.env.WGMS_TEST_SESSION_CHROME) {
+      const { verifySessionsAndSwitch } = await import("./verify-s11-sessions.mjs");
+      await verifySessionsAndSwitch({
+        api,
+        tok,
+        ids,
+        webOrigin,
+        webCollector,
+        evA,
+        evB,
+        viewerRoleId: viewerRole.id,
+        signIn: () => webAuth(emails[ids.ownerA]),
+      });
+      return;
+    }
     if (invitationOrigin && notificationOrigin) {
       const { verifyCommunicationWeb } = await import("./verify-s9-07.mjs");
       await verifyCommunicationWeb({
@@ -870,10 +906,16 @@ async function main(relays) {
       assert.equal((await bff(limited, `${evA}/imports`)).status, 403);
     }
 
+    if (process.env.WGMS_TEST_CSV_CHROME) {
+      const { verifyGuestCsv } = await import("./verify-s11-csv.mjs");
+      await verifyGuestCsv({ webOrigin, evA, webOwnerA, guestPrisma });
+    }
+    let reviewerAssignment;
     if (giftEnabled) {
       const { verifyGiftWeb } = await import("./verify-s5-06.mjs");
-      await verifyGiftWeb({
+      const submission = await verifyGiftWeb({
         webOrigin,
+        webOwnerB,
         webCollector,
         webViewer,
         evA,
@@ -884,6 +926,81 @@ async function main(relays) {
         tok,
         collectionUrl: requireRuntimeUrl("collection"),
       });
+      async function assignReviewer() {
+        const reviewerRole = await userPrisma.role.findFirstOrThrow({
+          where: { scope: "EVENT", name: "EVENT_ADMIN" },
+        });
+        const assigned = await api(tok.ownerA, "POST", `/events/${evA}/assignments`, {
+          userId: ids.reviewer,
+          roleId: reviewerRole.id,
+        });
+        assert.equal(assigned.status, 201);
+        return assigned.json.data;
+      }
+      if (process.argv.includes("--matrix")) {
+        await assignReviewer();
+        const grant = await api(tok.ownerB, "POST", "/events/" + evB + "/assignments", {
+          userId: ids.ownerA,
+          roleId: viewerRole.id,
+        });
+        assert.equal(grant.status, 201);
+        await refresh(sessions.ownerA);
+        const { verifyMatrix } = await import("./verify-s11-matrix.mjs");
+        await verifyMatrix({
+          webOrigin,
+          evA,
+          evB,
+          owner: emails[ids.ownerA],
+          reviewer: emails[ids.reviewer],
+          ownerId: ids.ownerA,
+          reviewerId: ids.reviewer,
+          async ownerRequest(method, path, body) {
+            const result = await api(tok.ownerA, method, "/events/" + evA + path, body);
+            assert.equal(result.status, method === "POST" ? 201 : 200);
+            return result.json.data;
+          },
+          collector: emails[ids.collector],
+          password,
+          giftUrl: requireRuntimeUrl("gift"),
+        });
+        return;
+      }
+      if (process.argv.includes("--a11y")) {
+        const { verifyA11y } = await import("./verify-s11-a11y.mjs");
+        await verifyA11y({ webOrigin, evA, webOwnerA, webCollector });
+        return;
+      }
+      if (process.argv.includes("--privacy")) {
+        const { verifyPrivacy } = await import("./verify-s11-privacy.mjs");
+        verifyLogs = await verifyPrivacy({
+          spawned,
+          api,
+          token: tok.collector,
+          webOrigin,
+          webCollector,
+          evA,
+          submission,
+        });
+        return;
+      }
+      if (process.argv.includes("--archive")) {
+        const { verifyArchive } = await import("./verify-s11-archive.mjs");
+        await verifyArchive({
+          api,
+          tok,
+          ids,
+          eventId: evA,
+          eventUrl,
+          giftUrl: requireRuntimeUrl("gift"),
+          submission,
+        });
+        return;
+      }
+      if (process.env.WGMS_TEST_KEYBOARD_CHROME) {
+        const { verifyGiftKeyboard } = await import("./verify-s11-keyboard.mjs");
+        await verifyGiftKeyboard(webOrigin, evA, webCollector, webOwnerA);
+        return;
+      }
       const { verifyCollectionWeb } = await import("./verify-s6-05.mjs");
       await verifyCollectionWeb({
         webOrigin,
@@ -896,18 +1013,7 @@ async function main(relays) {
         g1,
       });
       const { verifyVerificationWeb } = await import("./verify-s6-06.mjs");
-      const reviewerRole = await userPrisma.role.findFirstOrThrow({
-        where: { scope: "EVENT", name: "EVENT_ADMIN" },
-      });
-      assert.equal(
-        (
-          await api(tok.ownerA, "POST", `/events/${evA}/assignments`, {
-            userId: ids.reviewer,
-            roleId: reviewerRole.id,
-          })
-        ).status,
-        201,
-      );
+      reviewerAssignment = await assignReviewer();
       await verifyVerificationWeb({
         webReviewer: await webAuth(emails[ids.reviewer]),
         webOrigin,
@@ -920,7 +1026,27 @@ async function main(relays) {
     }
     if (reportingOrigin) {
       const { verifyReportWeb } = await import("./verify-s8-04.mjs");
-      await verifyReportWeb({ webOrigin, evA, guestId: g1.id, webOwnerA, webCollector, webViewer });
+      const reports = await verifyReportWeb({
+        webOrigin,
+        evA,
+        guestId: g1.id,
+        webOwnerA,
+        webCollector,
+        webViewer,
+      });
+      if (process.argv.includes("--revocation")) {
+        const { verifyReportRevocation } = await import("./verify-s11-revocation.mjs");
+        await verifyReportRevocation({
+          ...reports,
+          loadSession,
+          signIn: () => webAuth(emails[ids.reviewer]),
+          revoke: () =>
+            api(tok.ownerA, "DELETE", `/events/${evA}/assignments/${reviewerAssignment.id}`, {
+              expectedVersion: reviewerAssignment.version,
+              reason: "Reporting assignment ended",
+            }),
+        });
+      }
       if (files && process.env.WGMS_TEST_FILE_CHROME) {
         const { checkFilePages } = await import("./verify-s10-03-browser.mjs");
         await checkFilePages({ webOrigin, evA, webOwnerA, webCollector, files });
@@ -969,6 +1095,7 @@ async function main(relays) {
     await authPrisma.$disconnect();
     await userPrisma.$disconnect();
     await guestPrisma.$disconnect();
+    await verifyLogs?.();
   }
 }
 

@@ -44,6 +44,13 @@ function label(value: string) {
 export function Gifts({ id, view }: { id: string; view?: string }) {
   const { scope } = useEventContext();
   const wedding = useQuery(detailsQuery(scope));
+  const params = useSearchParams();
+  const filters = new URLSearchParams();
+  for (const key of ["status", "type", "currency", "from", "to"]) {
+    const value = params.get(key);
+    if (value) filters.set(key, value);
+  }
+  const query = filters.toString();
   if (scope.eventId !== id || wedding.isError) return <Notice retry={wedding.refetch} />;
   if (!wedding.data) return <Notice />;
   const { title, timezone } = wedding.data.data;
@@ -51,7 +58,11 @@ export function Gifts({ id, view }: { id: string; view?: string }) {
   return (
     <div className="gift-view space-y-5">
       <EventSubnav active="gifts" eventId={id} />
-      {view && <Link href={base}>← All gifts</Link>}
+      {view && (
+        <Link href={query ? base + "?" + query : base}>
+          ← {query ? "Matching gifts" : "All gifts"}
+        </Link>
+      )}
       <div className="wedding-heading">
         <div>
           <small>{title}</small>
@@ -59,7 +70,7 @@ export function Gifts({ id, view }: { id: string; view?: string }) {
         </div>
       </div>
       {!view ? (
-        <Directory base={base} zone={timezone} />
+        <Directory key={query} base={base} zone={timezone} filters={filters} />
       ) : view === "new" ? (
         <NewGift base={base} />
       ) : (
@@ -69,20 +80,48 @@ export function Gifts({ id, view }: { id: string; view?: string }) {
   );
 }
 
-function Directory({ base, zone }: { base: string; zone: string }) {
+function Directory({
+  base,
+  zone,
+  filters,
+}: {
+  base: string;
+  zone: string;
+  filters: URLSearchParams;
+}) {
   const { scope } = useEventContext();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [pages, setPages] = useState([""]);
   const cursor = pages.at(-1) ?? "";
+  const filtered = filters.size > 0;
   const result = useQuery(
     giftQuery<GiftPage>(
       scope,
-      "list?" + new URLSearchParams({ ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) }),
+      "list?" +
+        new URLSearchParams({
+          ...Object.fromEntries(filters),
+          ...(q ? { q } : {}),
+          ...(cursor ? { cursor } : {}),
+        }),
     ),
   );
   return (
     <>
+      {filtered && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          aria-label="Active gift filters"
+          role="group"
+        >
+          {Array.from(filters, ([key, value]) => (
+            <span className="wedding-status" key={key}>
+              {label(key)}: {key === "status" || key === "type" ? label(value) : value}
+            </span>
+          ))}
+          <Link href={base}>Clear filters</Link>
+        </div>
+      )}
       <div className="wedding-heading">
         <form
           className="gift-search"
@@ -116,11 +155,13 @@ function Directory({ base, zone }: { base: string; zone: string }) {
         <section className="wedding-panel">
           {!result.data.data.length ? (
             <div className="wedding-empty">
-              <h2>{q ? "No matching gifts" : "No gifts yet"}</h2>
+              <h2>{q || filtered ? "No matching gifts" : "No gifts yet"}</h2>
               <p>
                 {q
                   ? "Try a different reference."
-                  : "Gifts recorded for this wedding will appear here."}
+                  : filtered
+                    ? "No gifts match the selected filters."
+                    : "Gifts recorded for this wedding will appear here."}
               </p>
             </div>
           ) : (
@@ -132,7 +173,11 @@ function Directory({ base, zone }: { base: string; zone: string }) {
                 <span>Status</span>
               </div>
               {result.data.data.map((g) => (
-                <Link className="gift-row" href={base + "/" + g.id} key={g.id}>
+                <Link
+                  className="gift-row"
+                  href={base + "/" + g.id + (filtered ? "?" + filters : "")}
+                  key={g.id}
+                >
                   <div>
                     <strong>{label(g.type)}</strong>
                     <small className="block">{g.reference}</small>

@@ -46,14 +46,26 @@ export async function verifyMixedCash({
     );
   const cash = await submit("KHR", "41200");
   await submit("USD", "99.99");
+  const summary = () => request("reports/" + evA + "/summary", webOwnerA);
+  const chrome = process.env.WGMS_TEST_REPORT_CHROME;
+  if (chrome) {
+    // Catch up first so only the subsequent verification is delayed.
+    await replay(evA);
+    const baseline = await summary();
+    assert.equal(baseline.freshness.status, "UNCONFIRMED");
+    assert.deepEqual(baseline.verifiedCash, { USD: "12.50", KHR: "0" });
+  }
   await request("verification/" + evA + "/gifts/" + cash.id + "/decisions", webOwnerA, {
     expectedVersion: cash.version,
     decision: "VERIFY",
     reason: null,
   });
-  const summary = () => request("reports/" + evA + "/summary", webOwnerA);
-  assert.equal((await summary()).freshness.status, "STALE");
-  await replay(evA);
+  const delayed = await summary();
+  assert.equal(delayed.freshness.status, "STALE");
+  if (chrome) {
+    const { verifyDelayedReport } = await import("./verify-s11-reports.mjs");
+    await verifyDelayedReport({ chrome, webOrigin, evA, webOwnerA, delayed, request, replay });
+  } else await replay(evA);
   await replay(evA);
   const report = await summary();
   const expected = { USD: process.env.WGMS_TEST_CHROME ? "23.50" : "12.50", KHR: "41200" };

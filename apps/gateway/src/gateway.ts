@@ -17,6 +17,10 @@ function sendError(response: ServerResponse, status: number, code: string, messa
 }
 
 export function configureGateway(app: INestApplication, env: ServiceEnv) {
+  const httpInstance = app.getHttpAdapter().getInstance() as {
+    disable?: (setting: string) => void;
+  };
+  httpInstance.disable?.("x-powered-by");
   let requests = 0;
   let errors = 0;
   const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -27,6 +31,10 @@ export function configureGateway(app: INestApplication, env: ServiceEnv) {
     const id = typeof supplied === "string" && uuid.test(supplied) ? supplied : randomUUID();
     req.headers[header] = id;
     res.setHeader(header, id);
+    res.setHeader("x-content-type-options", "nosniff");
+    res.setHeader("x-frame-options", "DENY");
+    res.setHeader("cross-origin-resource-policy", "same-origin");
+    res.setHeader("cache-control", "no-store");
     res.once("finish", () => {
       requests++;
       if (res.statusCode >= 400) errors++;

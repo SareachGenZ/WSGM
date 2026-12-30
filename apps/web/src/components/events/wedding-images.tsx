@@ -113,7 +113,7 @@ export function WeddingImages({ wedding, editable }: { wedding: Wedding; editabl
     }
   }
   return (
-    <section className="wedding-panel space-y-4" aria-label="Wedding photos">
+    <section className="wedding-panel wedding-section space-y-4" aria-label="Wedding photos">
       <h2>Wedding photos</h2>
       {gallery.isError ? (
         <p>
@@ -125,7 +125,7 @@ export function WeddingImages({ wedding, editable }: { wedding: Wedding; editabl
         <>
           {shown && <Photo key={scope.partition + shown} id={shown} scope={scope} />}
           {!shown && !gallery.data.images.length && <p>No photos yet.</p>}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 empty:hidden">
             {wedding.coverFileId && (
               <button disabled={busy} onClick={() => select(undefined)}>
                 View cover
@@ -156,13 +156,13 @@ export function WeddingImages({ wedding, editable }: { wedding: Wedding; editabl
             )}
           </div>
           {editable && (
-            <fieldset disabled={busy} className="space-y-3">
+            <fieldset disabled={busy} className="min-w-0 space-y-3">
               {selected && selected !== wedding.coverFileId ? (
                 <button onClick={() => void save()}>Set as cover</button>
               ) : (
                 wedding.coverFileId && <button onClick={() => void save()}>Remove cover</button>
               )}
-              <label className="block">
+              <label className="max-w-lg">
                 Add a JPEG, PNG or WebP photo up to 10 MB
                 <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" />
               </label>

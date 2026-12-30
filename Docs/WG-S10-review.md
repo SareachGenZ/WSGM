@@ -1,8 +1,8 @@
 # feat(WG-S10-03–WG-S10-07) Integrate private files, settings, audit delivery and monitoring
 
-**Local PR draft · 2026-12-21**
+**Merged implementation · 2026-12-22 · Conditional G4 approved for Sprint 11 testing only**
 
-Base `main` at `f997244`. Candidate working tree on `fix/WG-S10-07-settings-audit`. No candidate commit or PR yet. The branch name reflects the latest test work. The proposed review includes the earlier uncommitted changes listed below.
+[PR #7](https://github.com/SareachGenZ/WSGM/pull/7) merged into `main` at [1a33ac8](https://github.com/SareachGenZ/WSGM/commit/1a33ac82f904ad768fff0a58ca65c7ccfb72d9ed). The merge tree matches the tested head `0423775`. Both [PR checks](https://github.com/SareachGenZ/WSGM/actions/runs/50952860285) and [main checks](https://github.com/SareachGenZ/WSGM/actions/runs/50956188580) passed. See the [G4 decision record](WG-S10-07-integration.md#decision-fields-for-wg-s10-08).
 
 ## Review scope
 
@@ -13,13 +13,13 @@ Base `main` at `f997244`. Candidate working tree on `fix/WG-S10-07-settings-audi
 | WG-S10-06 | Scoped audit CSV, access receipts, private metrics, backup status adapter, alert rules and disabled Web telemetry. Check redaction and monitor credentials. |
 | WG-S10-07 | Event and Guest relays, local communications configuration, opt-in guest email and acceptance fixtures. Check actor revocation, retry leases, replay and cancellation. D11 keeps RSVP staff-managed. |
 
-Include new source files, migrations, tests, monitoring rules, the root Jest configuration and documentation in the review. Keep local credentials and generated output out of Git. Review the optional editor watch settings in `.vscode/settings.json` separately. The lockfile adds only existing workspace Observability links for Event and Guest.
+The merge includes source files, migrations, tests, monitoring rules, the root Jest configuration and documentation. The optional editor watch settings in `.vscode/settings.json` remain local. The lockfile adds only existing workspace Observability links for Event and Guest.
 
-## Proposed commit
+## Merged changes
 
 `feat: integrate private files, settings and audit delivery (WG-S10-03 through WG-S10-07)`
 
-The local candidate contains 140 paths under `.env.example`, `Docs`, `apps`, `infra`, `jest.config.cjs`, `packages` and `pnpm-lock.yaml`. The only excluded change is `.vscode/settings.json`. Recheck the path list against base `f997244` before staging. No approval to merge or deploy is implied.
+The initial commit `b23a138` changed 140 files. Follow-up `0423775` updated the evidence and allowed 30 seconds for the real Argon2 rotation and rehash test. The merged diff from `f997244` covers 141 files, including five migrations.
 
 ## Dependency review · 2026-12-21
 
@@ -47,5 +47,5 @@ Before deployment, verify backups, review table locks on representative data and
 - Review the [storage procedure](WG-S10-03-storage-verification.md) and [monitoring plan](Design.md#133-monitoring-and-recovery). Live bucket, scanner and email checks remain deferred. Operations still needs to validate backup status input, alert routing, staging broker recovery and telemetry privacy.
 - Workspace type checking, lint and tests passed. Gitleaks reported no leaks in the combined changed-file contents or the 46 commits reachable from HEAD.
 - The local high-severity dependency check passed with one moderate [glob advisory](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g). Track remediation through the packages that depend on it. No package overrides were applied.
-- Windows checkout formatting passed with automatic line-ending detection. Run the standard format check on the Linux CI checkout. Require hosted CI on the final commit, including the frozen install and history scan.
-- Product and QA must review the candidate and record acceptance or requested changes. This draft does not grant G4, authorize deployment or start Sprint 11.
+- Windows checkout formatting passed with automatic line-ending detection. Linux CI passed the standard format check, frozen install and history scan.
+- Product and QA approved Sprint 11 testing only. Deferred checks remain mandatory before G5. Deployment remains unauthorized.

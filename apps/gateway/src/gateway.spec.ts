@@ -30,6 +30,13 @@ it("propagates correlation across HTTP, conceals metrics and sanitizes malformed
     const base = await app.getUrl();
     expect((await fetch(base + "/metrics")).status).toBe(404);
     const headers = { authorization: "Bearer " + token, "x-correlation-id": id };
+    const live = await fetch(base + "/health/live");
+    expect(live.status).toBe(200);
+    expect(live.headers.get("x-powered-by")).toBeNull();
+    expect(live.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(live.headers.get("x-frame-options")).toBe("DENY");
+    expect(live.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(live.headers.get("cache-control")).toBe("no-store");
     const ready = await fetch(base + "/api/v1/health/auth/ready", { headers });
     expect(await ready.json()).toEqual({
       data: { service: "auth-service", status: "ready" },

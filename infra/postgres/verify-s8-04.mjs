@@ -7,7 +7,7 @@ import { applyProjection, routingKeys } from "../../apps/reporting-service/dist/
 import { buildOutboxWireEnvelope } from "../../packages/observability/dist/index.js";
 
 // The parent fixture validates loopback URLs. Deliver only this synthetic wedding's outbox.
-async function replay(eventId) {
+export async function replay(eventId) {
   const gift = new Gift({ datasourceUrl: process.env.WGMS_TEST_GIFT_URL });
   const db = new Reporting({ datasourceUrl: process.env.WGMS_TEST_REPORTING_URL });
   try {
@@ -80,15 +80,21 @@ export async function verifyReportWeb({
     (await call("exports", webOwnerA, "POST", body, "https://other.invalid")).status,
     403,
   );
-  const created = await call("exports", webOwnerA, "POST", body);
-  assert.equal(created.status, 202);
-  const path = "exports/" + (await created.json()).data.jobId;
-  for (let i = 0; i < 80; i++) {
-    const { data: job } = await (await call(path)).json();
-    if (job.status === "SUCCEEDED") break;
-    assert.notEqual(job.status, "FAILED", job.errorCode);
-    await delay(150);
+  async function createExport(user, format) {
+    const created = await call("exports", user, "POST", { ...body, format });
+    assert.equal(created.status, 202);
+    const path = "exports/" + (await created.json()).data.jobId;
+    for (let i = 0; i < 80; i++) {
+      const response = await call(path, user);
+      assert.equal(response.status, 200);
+      const { data: job } = await response.json();
+      if (job.status === "SUCCEEDED") return path;
+      assert.notEqual(job.status, "FAILED", job.errorCode);
+      await delay(150);
+    }
+    assert.fail(format + " export timed out");
   }
+  const path = await createExport(webOwnerA, body.format);
   await verifySnapshot(path.split("/")[1], data);
   assert.equal((await call(path + "/download", webViewer, "POST")).status, 403);
   const file = await call(path + "/download", webOwnerA, "POST");
@@ -96,6 +102,7 @@ export async function verifyReportWeb({
   assert.match(file.headers.get("cache-control"), /no-store/);
   assert.equal(Buffer.from(await file.arrayBuffer()).readUInt32LE(), 0x04034b50);
   console.log("PASS WG-S8-04 signed-in BFF, partition, CSRF, roles, polling and binary download");
+  return { call, createExport };
 }
 export async function checkReportPage({ command, waitFor, evaluate, resize, webOrigin, evA }) {
   await command("Page.navigate", { url: webOrigin + "/events/" + evA + "/reports" });

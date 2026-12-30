@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { DateField } from "@/components/date-field";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEventContext } from "@/components/events/query-boundary";
 import { EventSubnav } from "@/components/guests/event-subnav";
@@ -131,10 +132,7 @@ function Create({ onCreated }: { onCreated: (r: Receipt) => void }) {
           </button>
         )}
       </div>
-      <label>
-        Expiry (optional, local time)
-        <input name="expiry" type="datetime-local" />
-      </label>
+      <DateField label="Expiry (optional, local time)" name="expiry" type="datetime-local" />
       {cmd.error && <p role="alert">{cmd.error}</p>}
       <button
         className="wedding-primary"
@@ -233,6 +231,8 @@ export function Invitations({ id }: { id: string }) {
     client = useQueryClient();
   const access = useQuery(invitationAccess(scope)),
     event = useQuery(detailsQuery(scope));
+  const filterRef = useRef<HTMLSelectElement>(null),
+    refreshRef = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState(""),
     [after, setAfter] = useState(""),
     [open, setOpen] = useState(""),
@@ -292,12 +292,21 @@ export function Invitations({ id }: { id: string }) {
           />
         </section>
       )}
-      {issued && <Reference result={issued} close={() => setIssued(undefined)} />}
+      {issued && (
+        <Reference
+          result={issued}
+          close={() => {
+            setIssued(undefined);
+            requestAnimationFrame(() => (filterRef.current ?? refreshRef.current)?.focus());
+          }}
+        />
+      )}
       <section className="wedding-panel">
         <div className="wedding-filters">
           <h2 className="mr-auto">Guest invitations</h2>
           {permissions.read && (
             <select
+              ref={filterRef}
               aria-label="Filter by RSVP"
               value={filter}
               onChange={(e) => {
@@ -314,6 +323,7 @@ export function Invitations({ id }: { id: string }) {
             </select>
           )}
           <button
+            ref={refreshRef}
             className="wedding-secondary"
             onClick={() => client.invalidateQueries({ queryKey: ["communications"] })}
           >
