@@ -1542,7 +1542,7 @@ All six baseline documents (`Docs/PROJECT_PROPOSAL.md`, `Docs/PRD.md`, `Docs/Des
 - [ ] **WG-S12-01 — Confirm workload, capacity, recovery and alert targets**
   - Priority: P0; dependencies: sprint prerequisites.
   - Acceptance/evidence: Stakeholder-approved NFR thresholds; draft targets not silently promoted.
-  - Tracking: owner TBD | issue/PR TBD | test evidence TBD | reviewer TBD.
+  - Owner targets approved 2026-12-31 (Dim Sareach): `<= 5,000` guests, `<= 20` concurrent staff/event, `NFR-03` ordinary reads `p95 < 500 ms` / gift submissions `p95 < 1,000 ms`, `NFR-05` `RPO 24h / RTO 4h`, `<= $105/month` budget cap (no live spend provisioned yet), `D13` browser matrix, and baseline alert rules. Recorded in [staging-and-release-checklist.md](operations/staging-and-release-checklist.md#1-wg-s12-01--stakeholder-target--alert-threshold-approval) alongside validated Railway/Vercel/Cloudflare deployment templates in `infra/deploy/` (`node --test infra/deploy/validate-manifests.test.mjs`). Checkbox remains open pending `WG-S11-07` hosted CI completion.
 
 - [ ] **WG-S12-02 — Provision isolated staging and provider configuration**
   - Priority: P0; dependencies: WG-S12-01.

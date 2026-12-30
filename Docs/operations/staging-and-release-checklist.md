@@ -10,13 +10,13 @@
 
 | Metric / Target | Provisional `D13` / `PRD` Baseline | Approved Value | Approver & Date |
 | --- | --- | --- | --- |
-| Peak wedding load | `<= 5,000` guests, `<= 20` concurrent staff/event | TBD | TBD |
-| Ordinary read latency (`NFR-03`) | `p95 < 500 ms` (excl. external network) | TBD | TBD |
-| Gift submission latency (`NFR-03`) | `p95 < 1,000 ms` (excl. external network) | TBD | TBD |
-| Recovery objectives (`NFR-05`) | `RPO 24h / RTO 4h` (assess PITR for wedding day) | TBD | TBD |
-| Monthly hosting cap (`D13`) | `<= $105/month` provisional ceiling | TBD | TBD |
-| Supported browser matrix (`D13`) | Latest 2 majors: Chrome, Edge, Safari, iOS Safari, Android Chrome | TBD | TBD |
-| Alert routing & thresholds | [audit-alerts.yml](../../infra/monitoring/audit-alerts.yml) & [operations-alerts.yml](../../infra/monitoring/operations-alerts.yml) | TBD | TBD |
+| Peak wedding load | `<= 5,000` guests, `<= 20` concurrent staff/event | `<= 5,000` guests, `<= 20` concurrent staff/event | Dim Sareach (2026-12-31) |
+| Ordinary read latency (`NFR-03`) | `p95 < 500 ms` (excl. external network) | `p95 < 500 ms` | Dim Sareach (2026-12-31) |
+| Gift submission latency (`NFR-03`) | `p95 < 1,000 ms` (excl. external network) | `p95 < 1,000 ms` | Dim Sareach (2026-12-31) |
+| Recovery objectives (`NFR-05`) | `RPO 24h / RTO 4h` (assess PITR for wedding day) | `RPO 24h / RTO 4h` | Dim Sareach (2026-12-31) |
+| Monthly hosting cap (`D13`) | `<= $105/month` provisional ceiling | `<= $105/month` (no live spend authorized yet) | Dim Sareach (2026-12-31) |
+| Supported browser matrix (`D13`) | Latest 2 majors: Chrome, Edge, Safari, iOS Safari, Android Chrome | Latest 2 majors (Chrome, Edge, Safari, iOS/Android) | Dim Sareach (2026-12-31) |
+| Alert routing & thresholds | [audit-alerts.yml](../../infra/monitoring/audit-alerts.yml) & [operations-alerts.yml](../../infra/monitoring/operations-alerts.yml) | Approved baseline rules; live staging routing pending | Dim Sareach (2026-12-31) |
 
 ---
 
