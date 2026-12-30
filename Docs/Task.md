@@ -1552,27 +1552,27 @@ All six baseline documents (`Docs/PROJECT_PROPOSAL.md`, `Docs/PRD.md`, `Docs/Des
 - [ ] **WG-S12-03 — Run k6 workloads and query/queue profiling**
   - Priority: P0; dependencies: WG-S12-02.
   - Acceptance/evidence: p95 and throughput measured against approved load; backlog recovery and bottlenecks recorded.
-  - Tracking: owner TBD | issue/PR TBD | test evidence TBD | reviewer TBD.
+  - Local preparation 2026-12-30: added staging workload script [infra/load/k6-workload.js](../infra/load/k6-workload.js) (`D13`: 20 VUs, `p95<500ms` reads, `p95<1000ms` gift submissions) and ran local 20-concurrent-staff burst [`node infra/load/verify-s12-load-local.mjs`](../infra/load/verify-s12-load-local.mjs) against disposable PostgreSQL 16 (exit 0: `reads n=60 p50=89.88ms p95=262.8ms`; `gifts n=40 p50=95.03ms p95=393.65ms`; exact `800,000 KHR + 500.00 USD`, BR-06 pending invariants verified). Hosted staging k6 run against approved targets remains required after `WG-S12-02`.
 
 - [ ] **WG-S12-04 — Run backup and coordinated restore/replay drill**
   - Priority: P0; dependencies: WG-S12-02.
   - Acceptance/evidence: AT-17 measured RPO/RTO; restore reconciles exact currency totals and event checkpoints.
-  - Tracking: owner TBD | issue/PR TBD | test evidence TBD | reviewer TBD.
+  - Local rehearsal 2026-12-30: ran [`node infra/recovery/verify-s12-restore.mjs`](../infra/recovery/verify-s12-restore.mjs) (exit 0) performing live PostgreSQL 16 `pg_dump` across 6 service databases, full primary container destruction, restore into a fresh PostgreSQL 16 cluster, and service restart in measured local `RTO=9.47s` (`<= 14400s` provisional target); verified exact `120,000 KHR + 50.25 USD` cash totals, pending/physical exclusion, and restored idempotency-key replay. Staging managed backup/PITR restore drill remains required after `WG-S12-02`.
 
 - [ ] **WG-S12-05 — Rehearse migration and rollback/forward recovery**
   - Priority: P0; dependencies: WG-S12-02, WG-S12-04.
   - Acceptance/evidence: Compatible schema/artifact sequence documented; rollback does not silently lose gift records.
-  - Tracking: owner TBD | issue/PR TBD | test evidence TBD | reviewer TBD.
+  - Documented expand-migrate-contract, rollback triggers, and zero-data-loss forward-recovery sequence in [incident-and-recovery-runbook.md](operations/incident-and-recovery-runbook.md#72-schema-evolution-rollback-triggers--forward-recovery-wg-s12-05) and dependency-ordered deploy sequence in [staging-and-release-checklist.md](operations/staging-and-release-checklist.md#5-wg-s13-04--dependency-ordered-production-deployment-sequence) (2026-12-30). Staging execution remains required after `WG-S12-02`.
 
 - [ ] **WG-S12-06 — Exercise venue outage and numbered manual collection**
   - Priority: P0; dependencies: WG-S12-02.
   - Acceptance/evidence: Restricted manual record handling, deduplicated re-entry and review reconciled; no offline feature added.
-  - Tracking: owner TBD | issue/PR TBD | test evidence TBD | reviewer TBD.
+  - Local rehearsal 2026-12-30: ran [`node infra/recovery/verify-s12-outage.mjs`](../infra/recovery/verify-s12-outage.mjs) (exit 0) simulating Gateway outage (fail-closed, zero offline sync), 3 uniquely numbered paper receipts (`PAPER-2026-0001`..`0003`), deterministic `Idempotency-Key` post-restoration re-entry, duplicate deduplication, `409` conflict blocking a transcription typo, independent owner verification, and exact reconciliation (`80,000 KHR + 35.50 USD + 1 physical w/ null estimate`). Procedure documented in [incident-and-recovery-runbook.md](operations/incident-and-recovery-runbook.md#2-playbook-1--venue-or-service-outage--manual-paper-receipt-contingency-wg-s12-06). Staging/staff rehearsal remains required after `WG-S12-02`.
 
 - [ ] **WG-S12-07 — Configure monitoring, redaction, alerts and runbooks**
   - Priority: P0; dependencies: WG-S12-02.
   - Acceptance/evidence: Test alerts reach approved owners; logs do not contain private gift data; incident steps documented.
-  - Tracking: owner TBD | issue/PR TBD | test evidence TBD | reviewer TBD.
+  - Documented all 6 required incident, recovery, compromise, and replay runbooks in [incident-and-recovery-runbook.md](operations/incident-and-recovery-runbook.md) and staging/release handover checklists in [staging-and-release-checklist.md](operations/staging-and-release-checklist.md) (2026-12-30). Live staging alert delivery, trusted backup feed, and external telemetry checks remain required after `WG-S12-02`.
 
 - [ ] **WG-S12-08 — Approve G5**
   - Additional prerequisite from conditional G4 on 2026-12-22. Require [provider and operational evidence](WG-S10-07-integration.md#approved-exception-for-testing-only) covering private storage and scanning, email delivery, broker recovery, alert routing, backup status and telemetry privacy. Product, QA and Operations must record results before approval.
