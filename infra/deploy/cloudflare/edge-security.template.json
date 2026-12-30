@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "note": "Apply per environment (staging / production) in Cloudflare Dashboard or Terraform after owner provisioning approval (WG-S12-02 / WG-S13-02).",
+  "tlsAndTransport": {
+    "sslMode": "strict",
+    "minTlsVersion": "1.2",
+    "alwaysUseHttps": true,
+    "automaticHttpsRewrites": true,
+    "hsts": {
+      "enabled": true,
+      "maxAgeSeconds": 31536000,
+      "includeSubdomains": true,
+      "preload": false
+    }
+  },
+  "dnsRecordsTemplate": [
+    {
+      "role": "web_bff",
+      "host": "app.<your-domain>",
+      "target": "Vercel CNAME / A record (proxied)",
+      "proxied": true
+    },
+    {
+      "role": "api_gateway",
+      "host": "api.<your-domain>",
+      "target": "Railway Gateway custom domain (proxied; set TRUST_PROXY_HEADERS=true on Gateway)",
+      "proxied": true
+    }
+  ],
+  "wafCustomRules": [
+    {
+      "name": "block-internal-routes-at-edge",
+      "expression": "(starts_with(http.request.uri.path, \"/internal/\") or starts_with(http.request.uri.path, \"/api/v1/internal/\"))",
+      "action": "block"
+    },
+    {
+      "name": "restrict-private-metrics-endpoint",
+      "expression": "(http.request.uri.path eq \"/metrics\" and not ip.src in $wgms_monitor_allowlist)",
+      "action": "block"
+    }
+  ],
+  "edgeRateLimitingRules": [
+    {
+      "name": "auth-credential-endpoints",
+      "expression": "(http.request.method eq \"POST\" and http.request.uri.path in {\"/api/v1/auth/login\" \"/api/v1/auth/forgot-password\" \"/api/v1/auth/reset-password\" \"/api/v1/auth/verify-email\" \"/api/v1/auth/register\"})",
+      "requestsPerPeriod": 30,
+      "periodSeconds": 60,
+      "mitigationTimeoutSeconds": 60,
+      "action": "block"
+    },
+    {
+      "name": "auth-session-endpoints",
+      "expression": "(http.request.method eq \"POST\" and http.request.uri.path in {\"/api/v1/auth/refresh\" \"/api/v1/auth/logout\"})",
+      "requestsPerPeriod": 60,
+      "periodSeconds": 60,
+      "mitigationTimeoutSeconds": 60,
+      "action": "block"
+    }
+  ]
+}

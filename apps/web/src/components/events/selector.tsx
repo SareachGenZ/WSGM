@@ -12,7 +12,7 @@ export function EventSelector() {
   const current = scope.eventId;
   return (
     <select
-      className="min-h-11 max-w-[44vw] cursor-pointer truncate rounded-xl bg-[var(--surface-muted)] px-3 text-sm font-medium sm:max-w-64"
+      className="h-10 w-full max-w-[40vw] border border-[var(--border-subtle)] cursor-pointer truncate rounded-lg bg-[var(--surface)] px-3 text-sm font-medium sm:max-w-64"
       aria-label="Switch wedding"
       value=""
       disabled={busy}
@@ -27,7 +27,7 @@ export function EventSelector() {
         router.push(destination);
       }}
     >
-      <option value="" disabled>
+      <option value="" disabled hidden>
         {busy
           ? "Loading…"
           : failed

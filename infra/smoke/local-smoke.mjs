@@ -208,6 +208,7 @@ async function main() {
   // Ephemeral in-memory credentials for smoke verification only; never logged.
   const monitorToken = randomBytes(32).toString("hex");
   const authSecret = randomBytes(32).toString("hex");
+  const internalServiceToken = randomBytes(32).toString("hex");
   const { privateKey: authPrivateKey } = generateKeyPairSync("ed25519");
   const authSigningKeyPem = authPrivateKey.export({ type: "pkcs8", format: "pem" }).toString();
   const spawned = [];
@@ -217,7 +218,21 @@ async function main() {
     for (const cfg of serviceConfigs) {
       const port = servicePorts.get(cfg.service);
       const extraEnv =
-        cfg.service === "auth" ? { JWT_SIGNING_PRIVATE_KEY_PEM: authSigningKeyPem } : {};
+        cfg.service === "auth"
+          ? { JWT_SIGNING_PRIVATE_KEY_PEM: authSigningKeyPem }
+          : cfg.service === "invitation"
+            ? {
+                INTERNAL_SERVICE_TOKEN: internalServiceToken,
+                USER_SERVICE_ORIGIN: `http://127.0.0.1:${servicePorts.get("user")}`,
+                GUEST_SERVICE_ORIGIN: `http://127.0.0.1:${servicePorts.get("guest")}`,
+                EVENT_SERVICE_ORIGIN: `http://127.0.0.1:${servicePorts.get("event")}`,
+              }
+            : cfg.service === "notification"
+              ? {
+                  INTERNAL_SERVICE_TOKEN: internalServiceToken,
+                  USER_SERVICE_ORIGIN: `http://127.0.0.1:${servicePorts.get("user")}`,
+                }
+              : {};
       const proc = startProcess(`${cfg.service}-service`, process.execPath, [cfg.entry], cfg.dir, {
         NODE_ENV: "production",
         HOST: "127.0.0.1",

@@ -13,6 +13,7 @@ import {
   type VerifiedAccessClaims,
 } from "@wgms/authz";
 import { SERVICE_ENV_TOKEN, type ServiceEnv } from "../config/env.js";
+import { AuthRateLimiter } from "./auth-rate-limiter.js";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,6 +53,8 @@ export interface GatewayProxyRequest {
   readonly rawBody?: Buffer;
   readonly headers: Record<string, string | string[] | undefined>;
   readonly body?: unknown;
+  readonly ip?: string;
+  readonly socket?: { readonly remoteAddress?: string | undefined };
 }
 
 export interface GatewayProxyResult {
@@ -66,6 +69,26 @@ function resolveCorrelationId(headerValue: string | string[] | undefined): strin
     return raw.trim();
   }
   return randomUUID();
+}
+
+function rateLimitedResponse(correlationId: string, retryAfterSeconds: number): GatewayProxyResult {
+  return {
+    status: 429,
+    headers: {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8",
+      "retry-after": String(retryAfterSeconds),
+      "x-correlation-id": correlationId,
+    },
+    body: {
+      error: {
+        code: "RATE_LIMITED",
+        message: "Too many authentication requests. Please try again later.",
+        fieldErrors: [],
+      },
+      correlationId,
+    },
+  };
 }
 
 function errorResponse(
@@ -505,11 +528,19 @@ function mapAuthError(error: unknown, correlationId: string): GatewayProxyResult
 @Injectable()
 export class GatewayProxyService {
   private readonly verifier: EdDsaJwtVerifier | null;
+  private readonly authRateLimiter: AuthRateLimiter;
 
   constructor(@Inject(SERVICE_ENV_TOKEN) private readonly env: ServiceEnv) {
     const jwksUrl =
       env.JWKS_URL ??
       (env.AUTH_SERVICE_ORIGIN ? `${env.AUTH_SERVICE_ORIGIN}/.well-known/jwks.json` : undefined);
+    this.authRateLimiter = new AuthRateLimiter({
+      windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+      accountMax: env.AUTH_RATE_LIMIT_ACCOUNT_MAX,
+      ipMax: env.AUTH_RATE_LIMIT_IP_MAX,
+      sessionMax: env.AUTH_RATE_LIMIT_SESSION_MAX,
+      trustProxyHeaders: env.TRUST_PROXY_HEADERS === "true",
+    });
     this.verifier = jwksUrl
       ? new EdDsaJwtVerifier({
           jwksUrl,
@@ -538,6 +569,10 @@ export class GatewayProxyService {
       return this.resendWebhook(req, correlationId);
     }
     if (upperMethod === "POST" && PUBLIC_AUTH_POST_PATHS.has(subPath)) {
+      const decision = this.authRateLimiter.check(subPath, req);
+      if (!decision.allowed) {
+        return rateLimitedResponse(correlationId, decision.retryAfterSeconds);
+      }
       return this.forwardToPublicAuth(req, subPath, parsedUrl.search, correlationId);
     }
 
@@ -920,6 +955,10 @@ export class GatewayProxyService {
     if (more === "true" || more === "false") responseHeaders["x-audit-has-more"] = more;
     if (contentDisposition) {
       responseHeaders["content-disposition"] = contentDisposition;
+    }
+    const retryAfter = upstreamResponse.headers.get("retry-after");
+    if (retryAfter) {
+      responseHeaders["retry-after"] = retryAfter;
     }
     const contentTypeOptions = upstreamResponse.headers.get("x-content-type-options");
     if (contentTypeOptions) {

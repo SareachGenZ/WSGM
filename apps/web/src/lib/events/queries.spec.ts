@@ -1,6 +1,7 @@
 import { isCancelledError } from "@tanstack/react-query";
 import {
   choicesQuery,
+  dashboardQuery,
   clearEventQueries,
   detailsQuery,
   eventKey,
@@ -76,4 +77,18 @@ it.each([401, 409])("signals expired or changed sessions on %i", async (status) 
   global.fetch = async () => new Response(null, { status });
   await expect(client.fetchQuery(choicesQuery(a))).rejects.toMatchObject({ status });
   expect(changed).toHaveBeenCalledTimes(1);
+});
+
+it("separates dashboard queries by wedding, session and collection dates", async () => {
+  const dates = { from: "2026-01-02" };
+  const q = dashboardQuery(a, dates);
+  expect(q.queryKey).not.toEqual(dashboardQuery(b, dates).queryKey);
+  expect(q.queryKey).not.toEqual(dashboardQuery({ ...a, partition: "session-B" }, dates).queryKey);
+  expect(q.queryKey).not.toEqual(dashboardQuery(a, {}).queryKey);
+  global.fetch = jest.fn(async () => Response.json({ eventId: b.eventId }));
+  await expect(client.fetchQuery(q)).rejects.toMatchObject({ status: 404 });
+  expect(global.fetch).toHaveBeenCalledWith(
+    "/api/bff/events/" + a.eventId + "?view=dashboard&from=2026-01-02",
+    expect.objectContaining({ cache: "no-store" }),
+  );
 });

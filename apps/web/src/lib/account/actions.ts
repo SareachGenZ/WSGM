@@ -127,6 +127,51 @@ export async function saveProfile(id: string | null, f: FormData) {
 export async function savePreferences(f: FormData) {
   return submit("self", () => preferenceCommand("me/preferences", f), "Preferences saved.");
 }
+export async function toggleThemePreference(nextTheme: "light" | "dark"): Promise<FormResult> {
+  try {
+    const parsedTheme = z.enum(["light", "dark"]).parse(nextTheme);
+    assertSameOriginMutation(
+      { method: "POST", headers: new Headers(await headers()) },
+      parseWebServerEnv(),
+    );
+    const session = await getVerifiedBffSession();
+    if (session.status !== "authenticated") {
+      return {
+        ok: false,
+        message:
+          session.status === "unavailable"
+            ? "Session verification is unavailable. Try again."
+            : "Your session has ended. Sign in again.",
+      };
+    }
+    const client = accountGateway(session.accessToken);
+    const current = await client.request<{
+      data: { locale: string; theme: string; timezone: string; version: number } | null;
+    }>("/api/v1/me/preferences", { method: "GET", correlationId: randomUUID() });
+    const prefs = current.data;
+    if (!prefs) {
+      return { ok: false, message: "Preferences are unavailable. Save them from Settings." };
+    }
+    await client.request("/api/v1/me/preferences", {
+      method: "PATCH",
+      body: JSON.stringify({
+        locale: prefs.locale,
+        theme: parsedTheme,
+        timezone: prefs.timezone,
+        expectedVersion: prefs.version,
+      }),
+      correlationId: randomUUID(),
+    });
+    return { ok: true, message: `Switched to ${parsedTheme} mode.` };
+  } catch (error) {
+    if (error instanceof CsrfOriginError)
+      return { ok: false, message: "Form origin could not be verified. Reload this page." };
+    if (error instanceof z.ZodError) return { ok: false, message: "Invalid theme value." };
+    if (error instanceof WgmsApiError)
+      return { ok: false, message: "Could not save theme preference right now." };
+    return { ok: false, message: "Unable to save theme preference." };
+  }
+}
 export async function savePlatformDefaults(f: FormData) {
   return submit(
     "settings.platform.manage",

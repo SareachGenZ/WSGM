@@ -5,7 +5,12 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { CURRENCY_POLICY, type GiftSummaryDto, type GiftFormOptions } from "@wgms/contracts";
+import {
+  CURRENCY_CODES,
+  CURRENCY_POLICY,
+  type GiftSummaryDto,
+  type GiftFormOptions,
+} from "@wgms/contracts";
 import { z } from "zod";
 import type { PrismaClient, GiftCurrency, Prisma } from "../generated/prisma/index.js";
 import type { ServiceEnv } from "./config/env.js";
@@ -24,6 +29,19 @@ const filters = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   q: z.string().trim().max(80).optional(),
 });
+const directoryFilters = filters
+  .extend({
+    status: z.enum(["PENDING", "VERIFIED"]).optional(),
+    type: z.literal("CASH").optional(),
+    currency: z.enum(CURRENCY_CODES).optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine(
+    (f) =>
+      (!f.from || !f.to || f.from <= f.to) &&
+      (!f.currency || (f.status === "VERIFIED" && f.type === "CASH")),
+  );
 const include = {
   effectiveRevision: true,
   revisions: { orderBy: { revisionNo: "desc" }, take: 1 },
@@ -184,11 +202,30 @@ export class GiftReads {
           : undefined;
       return { data: { ...present(row), ...(fileIds?.length ? { fileIds } : {}) }, correlationId };
     }
-    const parsed = filters.safeParse(query);
+    // The independent review queue never accepts user-selected status or currency.
+    if (review && !filters.safeParse(query).success) throw new BadRequestException();
+    const parsed = directoryFilters.safeParse(query);
     if (!parsed.success) throw new BadRequestException();
-    const { cursor, limit, q } = parsed.data;
+    const { cursor, limit, q, status, type, currency, from, to } = parsed.data;
+    let collectedAt: Prisma.DateTimeFilter | undefined;
+    if (from || to) {
+      if (!event.timezone) throw new ServiceUnavailableException();
+      // Resolve both midnights in the event zone before paginating the matching gifts.
+      const [bounds] = await this.db.$queryRaw<{ start: Date | null; endExclusive: Date | null }[]>`
+        SELECT ${from ?? null}::date::timestamp AT TIME ZONE ${event.timezone} AS start,
+          (${to ?? null}::date + 1)::timestamp AT TIME ZONE ${event.timezone} AS "endExclusive"`;
+      if (!bounds) throw new ServiceUnavailableException();
+      collectedAt = {
+        ...(bounds.start && { gte: bounds.start }),
+        ...(bounds.endExclusive && { lt: bounds.endExclusive }),
+      };
+    }
     const where: Prisma.GiftWhereInput = {
       eventId,
+      ...(status && { status }),
+      ...(type && { type }),
+      ...(currency && { effectiveRevision: { is: { currency } } }),
+      ...(collectedAt && { collectedAt }),
       ...(review
         ? {
             status: "PENDING" as const,

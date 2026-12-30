@@ -1,4 +1,4 @@
-import { loadWeddings, series, dashboardSchema } from "./dashboard";
+import { dashboardLink, loadWeddings, series, dashboardSchema } from "./dashboard";
 const id = "10000000-0000-4000-8000-000000000001";
 const second = "20000000-0000-4000-8000-000000000002";
 const startsAt = "2026-12-18T00:00:00Z";
@@ -63,4 +63,18 @@ it("keeps restricted data absent and rejects accidental daily disclosures", () =
       gifts: { ...gifts, trend: [{ ...day, verifiedCash: { USD: "1.00", KHR: "0" } }] },
     }).success,
   ).toBe(false);
+});
+
+it("links the cards to matching gifts without mixing currencies or changing the date range", () => {
+  const dates = { from: "2026-12-01", to: "2026-12-25" };
+  const base = "/events/" + id + "/gifts?from=2026-12-01&to=2026-12-25";
+  for (const currency of ["USD", "KHR"] as const) {
+    expect(dashboardLink(id, dates, currency)).toBe(
+      base + "&status=VERIFIED&type=CASH&currency=" + currency,
+    );
+  }
+  expect(dashboardLink(id, dates, "pending")).toBe(base + "&status=PENDING");
+  expect(dashboardLink(id, dates, "records")).toBe(base);
+  expect(dashboardLink(id, {}, "records")).toBe("/events/" + id + "/gifts");
+  expect(dashboardLink(id, {}, "report")).toBe("/events/" + id + "/reports");
 });

@@ -15,7 +15,7 @@
   gap: 1.4rem;
 }
 .gift-grid dt {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   margin-bottom: 0.3rem;
 }
 .gift-search {
@@ -47,7 +47,7 @@
 }
 .gift-head {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-xs);
 }
 .gift-guests {
   max-height: 12rem;

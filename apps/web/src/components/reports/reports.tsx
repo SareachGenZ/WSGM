@@ -1,4 +1,5 @@
 "use client";
+import { DateField } from "@/components/date-field";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GIFT_STATUSES, GIFT_TYPES, CURRENCY_CODES } from "@wgms/contracts";
@@ -76,10 +77,13 @@ function FilterForm({ applied, apply }: { applied: Filters; apply: (next: Filter
           ),
         )}
         {["from", "to"].map((k) => (
-          <label key={k}>
-            {labels[k]}
-            <input name={k} type="date" defaultValue={applied[k]} />
-          </label>
+          <DateField
+            key={k}
+            label={labels[k] ?? k}
+            name={k}
+            type="date"
+            defaultValue={applied[k]}
+          />
         ))}
       </div>
       <details open={Object.values(drill).some((k) => !!applied[k]) || !!applied.q}>
@@ -249,11 +253,11 @@ function Breakdown({
   );
 }
 
-export function Reports({ id }: { id: string }) {
+export function Reports({ id, initialFilters }: { id: string; initialFilters: Filters }) {
   const { scope } = useEventContext();
   const access = useQuery(reportAccess(scope));
   const wedding = useQuery(detailsQuery(scope));
-  const [applied, setApplied] = useState<Filters>({});
+  const [applied, setApplied] = useState<Filters>(initialFilters);
   const [offset, move] = useState(0);
   const [denied, deny] = useState(false);
   const allowed = scope.eventId === id && access.isSuccess && access.data.read && !denied;

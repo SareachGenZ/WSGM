@@ -3,7 +3,7 @@ import { WgmsApiError } from "@wgms/api-client";
 import { z } from "zod";
 import { accountGateway } from "@/lib/account/gateway";
 import { getVerifiedBffSession } from "@/lib/auth/bff-session";
-import { dashboardSchema, loadWeddings } from "@/lib/events/dashboard";
+import { collectionDates, dashboardSchema, loadWeddings } from "@/lib/events/dashboard";
 import type { Access, Summary, Wedding } from "@/lib/events/model";
 
 function reply(status: number, data?: unknown) {
@@ -17,9 +17,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
   const { resource } = await params;
   if (resource !== "overview" && resource !== "options" && !z.uuid().safeParse(resource).success)
     return reply(404);
-  const search = new URL(request.url).search;
-  const dashboard = search === "?view=dashboard" && z.uuid().safeParse(resource).success;
-  if (search && !dashboard) return reply(400);
+  const { search, searchParams } = new URL(request.url);
+  const dashboard =
+    searchParams.get("view") === "dashboard" && z.uuid().safeParse(resource).success;
+  if (search && (!dashboard || new Set(searchParams.keys()).size !== searchParams.size))
+    return reply(400);
+  searchParams.delete("view");
+  const dates = Object.fromEntries(searchParams);
+  if (!collectionDates.safeParse(dates).success) return reply(400);
   try {
     const session = await getVerifiedBffSession();
     if (session.status !== "authenticated")
@@ -37,10 +42,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
     }
     if (dashboard) {
       const { data } = await client.request<{ data: unknown }>(
-        "/api/v1/events/" + resource + "/dashboard",
+        "/api/v1/events/" + resource + "/dashboard" + (searchParams.size ? "?" + searchParams : ""),
         options,
       );
-      const parsed = dashboardSchema.parse(data);
+      const { filters: applied, ...parsed } = dashboardSchema
+        .extend({ filters: collectionDates.optional() })
+        .parse(data);
+      if (dates.from !== applied?.from || dates.to !== applied?.to) return reply(503);
       if (
         parsed.eventId !== resource.toLowerCase() ||
         (parsed.guests && parsed.guests.eventId !== parsed.eventId)

@@ -48,10 +48,13 @@ export function WeddingCurrencies({
         <p>{currencies.join(", ")}</p>
       ) : (
         <form onSubmit={submit} aria-label="Gift currencies">
-          <fieldset disabled={busy} className="flex flex-wrap items-center gap-5">
+          <fieldset
+            disabled={busy}
+            className="mt-4 flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2"
+          >
             <legend className="sr-only">Allowed currencies</legend>
             {(["KHR", "USD"] as const).map((code) => (
-              <label key={code} className="flex items-center gap-2 min-h-11">
+              <label key={code}>
                 <input
                   type="checkbox"
                   name="currency"

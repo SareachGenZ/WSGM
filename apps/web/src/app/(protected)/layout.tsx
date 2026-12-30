@@ -27,9 +27,12 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   }
 
   return (
-    <div data-theme={user.theme}>
+    <div className="workspace" data-theme={user.theme}>
       <EventQueryBoundary partition={cachePartition}>
-        <AppShell user={{ id: user.id, displayName: user.displayName }} navItems={navItems}>
+        <AppShell
+          user={{ id: user.id, displayName: user.displayName, theme: user.theme }}
+          navItems={navItems}
+        >
           {children}
         </AppShell>
       </EventQueryBoundary>

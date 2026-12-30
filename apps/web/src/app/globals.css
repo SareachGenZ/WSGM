@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src";
 
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -13,59 +14,175 @@
 
 :root,
 [data-theme="light"] {
-  --wgms-primary: #a220b3;
-  --wgms-orchid: #e15cf3;
-  --wgms-orchid-soft: #fae8ff;
-  --wgms-navy: #37437d;
-  --wgms-sidebar: #eeeefa;
-  --wgms-canvas: #f7f7fc;
+  color-scheme: light;
+  --wgms-primary: #9d1f55;
+  --wgms-primary-start: #a6225c;
+  --wgms-primary-end: #e06397;
+  --wgms-orchid: #c73874;
+  --wgms-orchid-soft: #f6c9dc;
+  --wgms-navy: #6b1d40;
+  --wgms-sidebar: #fcebf2;
+  --wgms-canvas: #f8dde9;
   --wgms-verified: #15803d;
   --wgms-pending: #b45309;
-  --wgms-rejected: #dc2626;
+  --wgms-rejected: #b91c1c;
 
-  --background: #ffffff;
-  --foreground: #1e2246;
-  --surface: #ffffff;
-  --surface-muted: #f4f4fb;
-  --border-subtle: #e7e8f5;
-  --text-muted: #676c8c;
-  --focus-ring: #a220b3;
+  --background: #f8dde9;
+  --foreground: #46172d;
+  --surface: #fcebf2;
+  --surface-muted: #f3cfe0;
+  --border-subtle: #e7b3cb;
+  --text-muted: #80405e;
+  --focus-ring: #c73874;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --wgms-primary: #d946ef;
-  --wgms-orchid: #e879f9;
-  --wgms-orchid-soft: rgb(217 70 239 / 0.16);
-  --wgms-navy: #6b7bd4;
-  --wgms-sidebar: #16182c;
-  --wgms-canvas: #121324;
+  --wgms-primary: #ff8bc2;
+  --wgms-primary-start: #b42364;
+  --wgms-primary-end: #f472b6;
+  --wgms-orchid: #ffa8d1;
+  --wgms-orchid-soft: rgb(255 112 178 / 0.24);
+  --wgms-navy: #ffd6ea;
+  --wgms-sidebar: #3a1a2f;
+  --wgms-canvas: #2b1322;
 
-  --background: #0f101f;
-  --foreground: #f2f3fb;
-  --surface: #1a1c34;
-  --surface-muted: #222544;
-  --border-subtle: #2d3158;
-  --text-muted: #a2a7c8;
-  --focus-ring: #e879f9;
+  --background: #2b1322;
+  --foreground: #ffe8f3;
+  --surface: #3a1a2f;
+  --surface-muted: #4d233f;
+  --border-subtle: #783a63;
+  --text-muted: #eeb6d2;
+  --focus-ring: #ff8bc2;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --wgms-primary: #d946ef;
-    --wgms-orchid: #e879f9;
-    --wgms-orchid-soft: rgb(217 70 239 / 0.16);
-    --wgms-navy: #6b7bd4;
-    --wgms-sidebar: #16182c;
-    --wgms-canvas: #121324;
+  :root:not([data-theme="light"]) {
+    --wgms-primary: #ff8bc2;
+    --wgms-primary-start: #e84b90;
+    --wgms-primary-end: #f472b6;
+    --wgms-orchid: #ffa8d1;
+    --wgms-orchid-soft: rgb(255 112 178 / 0.24);
+    --wgms-navy: #ffd6ea;
+    --wgms-sidebar: #3a1a2f;
+    --wgms-canvas: #2b1322;
 
-    --background: #0f101f;
-    --foreground: #f2f3fb;
-    --surface: #1a1c34;
-    --surface-muted: #222544;
-    --border-subtle: #2d3158;
-    --text-muted: #a2a7c8;
-    --focus-ring: #e879f9;
+    --background: #2b1322;
+    --foreground: #ffe8f3;
+    --surface: #3a1a2f;
+    --surface-muted: #4d233f;
+    --border-subtle: #783a63;
+    --text-muted: #eeb6d2;
+    --focus-ring: #ff8bc2;
   }
+}
+
+/* Shared by the private workspace and account recovery. Login has its own palette. */
+.workspace[data-theme] {
+  color-scheme: light dark;
+  --shell-header-height: 68px;
+  --shell-sidebar-width: 252px;
+  --shell-rail-width: 68px;
+  --shell-drawer-width: 264px;
+  --shell-nav-padding: 7px;
+  /* Share the type scale with Tailwind utilities inside this theme only. */
+  --text-caption: 0.8125rem;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: clamp(1.5rem, 2.4vw, 2rem);
+  --background: light-dark(#f8dde9, #2b1322);
+  --foreground: light-dark(#46172d, #ffe8f3);
+  --surface: light-dark(#fcebf2, #3a1a2f);
+  --surface-muted: light-dark(#f3cfe0, #4d233f);
+  --border-subtle: light-dark(#e7b3cb, #783a63);
+  --text-muted: light-dark(#80405e, #eeb6d2);
+  --wgms-primary: light-dark(#9d1f55, #ff8bc2);
+  --wgms-orchid: var(--wgms-primary);
+  --wgms-orchid-soft: light-dark(#f6c9dc, #64294f);
+  --wgms-primary-start: light-dark(#a6225c, #b42364);
+  --wgms-primary-end: light-dark(#8c1b4c, #9a1d55);
+  --wgms-navy: var(--foreground);
+  --wgms-sidebar: var(--surface);
+  --wgms-canvas: var(--background);
+  --focus-ring: light-dark(#c73874, #ff8bc2);
+  --card-shadow: 0 1px 3px rgb(0 0 0 / 5%), 0 1px 2px -1px rgb(0 0 0 / 5%);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Geist, Inter, ui-sans-serif, system-ui, "Noto Sans Khmer", sans-serif;
+  font-size: var(--text-base);
+  accent-color: var(--wgms-primary-start);
+}
+.workspace[data-theme="light"] {
+  color-scheme: light;
+}
+.workspace[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+.workspace :is(.wedding-heading, .wedding-panel, .dash-grad-top) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.workspace :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.workspace button[data-variant] {
+  border-radius: 0.5rem;
+  box-shadow: var(--card-shadow);
+  font-weight: 500;
+  padding-inline: 1rem;
+}
+.workspace button[data-variant="primary"] {
+  background: var(--wgms-primary-start);
+  color: white;
+}
+.workspace button[data-variant="primary"]:enabled:hover {
+  background: var(--wgms-primary-end);
+}
+.workspace :is(input, select, textarea):focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus-ring) 14%, transparent);
+}
+.workspace .account-page section {
+  box-shadow: var(--card-shadow);
+  border-radius: 0.75rem;
+  padding: clamp(1rem, 2vw, 1.25rem);
+}
+.workspace .account-page h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.workspace .account-page h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.workspace .account-form :is(input:not([type="checkbox"], [type="hidden"]), select) {
+  border-radius: 0.5rem;
+  background: var(--surface);
+  min-width: 0;
+}
+.workspace .account-form [role="alert"] {
+  color: light-dark(#b91c1c, #fca5a5);
+}
+.workspace .account-form [role="status"] {
+  color: light-dark(#047857, #6ee7b7);
+}
+main.workspace .account-form button {
+  width: 100%;
+}
+
+.workspace:has(dialog[open]) {
+  overscroll-behavior: contain;
+}
+body:has(.workspace dialog[open]) {
+  overflow: hidden;
 }
 
 .account-page {
@@ -77,13 +194,13 @@
 }
 .account-page h1,
 main:has(.account-form) > div > h1 {
-  font-size: 1.6rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--foreground);
   letter-spacing: -0.015em;
 }
 .account-page h2 {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   margin-bottom: 0.75rem;
 }
@@ -92,7 +209,7 @@ main:has(.account-form) > div > h1 {
   background: var(--surface);
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 2px 10px rgb(55 67 125 / 0.04);
+  box-shadow: 0 2px 10px rgb(190 24 93 / 0.06);
 }
 .account-page summary,
 .account-page a,
@@ -106,12 +223,12 @@ main:has(.account-form) > div > h1 {
   gap: 0.75rem;
   padding-block: 0.75rem;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   list-style: none;
 }
 .account-page summary::after {
   content: "Manage";
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   padding: 0.3rem 0.85rem;
   border-radius: 9999px;
@@ -138,16 +255,17 @@ main:has(.account-form) > div > h1 {
   justify-content: center;
   min-height: 2.5rem;
   padding: 0.5rem 1.25rem;
-  border-radius: 9999px;
-  background: var(--wgms-primary);
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--wgms-primary-start), var(--wgms-primary-end));
   color: #ffffff;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 600;
   text-decoration: none;
   margin-inline-end: 1rem;
+  box-shadow: 0 8px 20px -8px rgb(219 39 119 / 0.5);
 }
 .account-form > button:hover {
-  filter: brightness(0.94);
+  filter: brightness(1.05);
 }
 .account-row {
   border-top: 1px solid var(--border-subtle);
@@ -170,7 +288,7 @@ main:has(.account-form) > div > h1 {
   display: grid;
   gap: 0.35rem;
   width: min(100%, 30rem);
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 .account-page .account-form label {
@@ -205,6 +323,291 @@ main:has(.account-form) > div > h1 {
   outline-offset: 2px;
 }
 
+/* Ensure native dropdown popups and date/time pickers match active theme cleanly */
+select,
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"] {
+  color-scheme: inherit;
+}
+
+select option {
+  background-color: var(--surface);
+  color: var(--foreground);
+}
+
+/* Keep native selection, validation, type-ahead and form submission. */
+.workspace select:not([multiple]) {
+  cursor: pointer;
+  color: var(--foreground);
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition: border-color 0.15s;
+}
+.workspace select:enabled:hover,
+.workspace .date-control:hover input {
+  border-color: var(--wgms-primary);
+}
+.workspace select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.workspace select option:disabled {
+  color: var(--text-muted);
+}
+@supports (appearance: base-select) {
+  .workspace select + .select-chevron {
+    display: none;
+  }
+  .workspace select:not([multiple]),
+  .workspace select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  .workspace select:not([multiple]) {
+    align-items: center;
+    gap: 0.375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-inline: 0.75rem;
+  }
+  .workspace select::picker-icon {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border: solid var(--text-muted);
+    border-width: 0 1.7px 1.7px 0;
+    transform: translateY(-2px) rotate(45deg);
+    margin-inline: 0.15rem;
+  }
+  .workspace select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .workspace select:open {
+    border-color: var(--wgms-primary);
+  }
+  .workspace select::picker(select) {
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    box-shadow:
+      0 8px 24px -6px rgb(0 0 0 / 22%),
+      0 2px 6px -2px rgb(0 0 0 / 10%);
+    padding: 0.3rem;
+    margin-block: 0.3rem;
+    max-height: min(19rem, 45dvh);
+    max-width: calc(100vw - 1rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+    font: inherit;
+    text-transform: none;
+    min-width: max(anchor-size(width), min(7rem, 90vw));
+  }
+  .workspace select option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.55rem 0.7rem;
+    min-height: 2.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    border-radius: 0.45rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 400;
+  }
+  .workspace select option[hidden] {
+    display: none;
+  }
+  .workspace select option:checked {
+    background: var(--wgms-orchid-soft);
+    color: var(--wgms-primary);
+    font-weight: 600;
+  }
+  .workspace select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--wgms-primary);
+  }
+  .workspace select option:enabled:is(:hover, :focus-visible) {
+    background: var(--surface-muted);
+    outline: 1px solid var(--focus-ring);
+    outline-offset: -1px;
+  }
+}
+.workspace .zone-field {
+  position: relative;
+  min-width: 0;
+}
+.workspace .zone-field input {
+  margin-top: 0.45rem;
+}
+.workspace .zone-options {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  width: 100%;
+  margin-top: 0.3rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 0.3rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 24px -6px rgb(0 0 0 / 20%);
+  max-height: 11rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.zone-options li {
+  cursor: pointer;
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.9375rem;
+}
+.zone-options li:hover,
+.zone-options li[aria-selected="true"] {
+  color: var(--wgms-primary);
+  background: var(--wgms-orchid-soft);
+}
+.workspace .date-field {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.workspace .date-control {
+  position: relative;
+  min-width: 0;
+}
+.workspace .date-control input {
+  width: 100%;
+  padding-inline: 0.65rem 2.4rem;
+  min-width: 0;
+  cursor: pointer;
+}
+.workspace .date-control input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.workspace .date-control button {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  bottom: 1px;
+  width: 2.25rem;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  border-radius: 0.5rem;
+}
+.workspace .date-control button:hover {
+  color: var(--wgms-primary);
+  background: var(--wgms-orchid-soft);
+}
+.workspace dialog.calendar {
+  margin: auto;
+  width: min(24rem, calc(100vw - 1rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 28%);
+}
+.workspace .calendar::backdrop {
+  background: rgb(42 12 31 / 45%);
+  backdrop-filter: blur(2px);
+}
+.calendar-body {
+  padding: clamp(0.65rem, 3vw, 1.125rem);
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.calendar-row,
+.calendar-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+.workspace .calendar button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 2.375rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--foreground);
+  border-radius: 0.5rem;
+}
+.workspace .calendar .calendar-row:not(.calendar-footer) button {
+  font-size: 1.5rem;
+  flex: 0 0 2rem;
+  line-height: 1;
+}
+.workspace .calendar select:not([multiple]) {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 1rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.5rem;
+  gap: 0.15rem;
+}
+.workspace .calendar button:hover {
+  background: var(--surface-muted);
+}
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.125rem;
+  text-align: center;
+}
+.calendar-days span {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding-block: 0.25rem;
+}
+.workspace .calendar button[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--wgms-primary);
+  color: var(--wgms-primary);
+}
+.workspace .calendar button:is([aria-pressed="true"], .calendar-apply) {
+  background: var(--wgms-primary-start);
+  color: white;
+}
+.calendar-clock,
+.calendar-footer {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border-subtle);
+}
+.workspace .calendar-footer button {
+  padding-inline: 0.75rem;
+}
+.workspace .calendar-footer .calendar-apply {
+  margin-inline-start: auto;
+  padding-inline: 1.25rem;
+}
+.workspace .calendar-footer .calendar-apply:hover {
+  background: var(--wgms-primary-end);
+}
+@media (max-width: 23rem) {
+  .workspace .calendar select:not([multiple]) {
+    padding-inline: 0.25rem;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -220,4 +623,293 @@ body {
     "Segoe UI",
     "Noto Sans Khmer",
     sans-serif;
+}
+
+/* Smooth login motion (disabled automatically when reduced motion is requested) */
+@keyframes wgms-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--wgms-rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(calc(var(--wgms-rot, 0deg) + 4deg));
+  }
+}
+
+@keyframes wgms-float-badge {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes wgms-hero-drift {
+  0%,
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+@keyframes wgms-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wgms-gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes wgms-petal-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate3d(var(--wgms-sway, 24px), 26vh, 0) rotateX(120deg)
+      rotateY(calc(160deg * var(--wgms-flip, 1))) rotateZ(95deg);
+  }
+  65% {
+    transform: translate3d(calc(var(--wgms-sway, 24px) * -0.8), 66vh, 0) rotateX(240deg)
+      rotateY(calc(320deg * var(--wgms-flip, 1))) rotateZ(210deg);
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(calc(var(--wgms-sway, 24px) * 0.4), 112vh, 0) rotateX(360deg)
+      rotateY(calc(480deg * var(--wgms-flip, 1))) rotateZ(330deg);
+    opacity: 0;
+  }
+}
+
+@keyframes wgms-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.35);
+  }
+}
+
+.wgms-petal {
+  animation-name: wgms-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.wgms-sparkle {
+  animation-name: wgms-sparkle-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes wgms-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.32) rotate(-8deg);
+  }
+  50% {
+    transform: scale(0.92) rotate(6deg);
+  }
+  75% {
+    transform: scale(1.14) rotate(-3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wgms-heart-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--wgms-dx, 0px), var(--wgms-dy, -90px), 0) scale(1.15)
+      rotate(var(--wgms-rot, 12deg));
+  }
+}
+
+@keyframes wgms-heart-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.wgms-heart-pop {
+  animation: wgms-heart-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wgms-heart-float {
+  animation: wgms-heart-float 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.wgms-heart-ring {
+  animation: wgms-heart-ring 0.65s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.wgms-anim-float {
+  animation: wgms-float 7s ease-in-out infinite;
+}
+
+.wgms-anim-float-slow {
+  animation: wgms-float 9.5s ease-in-out infinite reverse;
+}
+
+.wgms-anim-badge {
+  animation: wgms-float-badge 4.8s ease-in-out infinite;
+}
+
+.wgms-anim-hero-drift {
+  animation: wgms-hero-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wgms-anim-rise {
+  animation: wgms-rise-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wgms-anim-gradient-text {
+  background-size: 200% 200%;
+  animation: wgms-gradient-shift 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wgms-anim-float,
+  .wgms-anim-float-slow,
+  .wgms-anim-badge,
+  .wgms-anim-hero-drift,
+  .wgms-anim-rise,
+  .wgms-anim-gradient-text,
+  .wgms-petal,
+  .wgms-sparkle,
+  .wgms-heart-pop,
+  .wgms-heart-float,
+  .wgms-heart-ring {
+    animation: none;
+  }
+}
+
+/* Slim, rounded couple-wedding pink scrollbar (Chromium, Edge, Safari, Firefox) */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  body,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #e89bbd transparent;
+  }
+
+  [data-theme="dark"],
+  [data-theme="dark"] * {
+    scrollbar-color: #d96ba0 transparent;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]),
+    html:not([data-theme="light"]) body,
+    :root:not([data-theme="light"]) {
+      scrollbar-color: #d96ba0 transparent;
+    }
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ec4899 0%, #be185d 100%);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+[data-theme="dark"]::-webkit-scrollbar-thumb,
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f472b6 0%, #c03978 100%);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+[data-theme="dark"]::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ff99ca 0%, #e04d90 100%);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"])::-webkit-scrollbar-thumb,
+  html:not([data-theme="light"]) ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #f472b6 0%, #c03978 100%);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  html:not([data-theme="light"])::-webkit-scrollbar-thumb:hover,
+  html:not([data-theme="light"]) ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #ff99ca 0%, #e04d90 100%);
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
 }

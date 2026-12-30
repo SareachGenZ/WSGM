@@ -1,13 +1,31 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   AlertBanner,
+  AnimatedCounter,
+  AnimatedProgress,
+  Avatar,
+  Badge,
   Button,
   Card,
   CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
+  Checkbox,
+  CircularProgress,
+  DataTable,
+  EmptyState,
+  GradientCard,
+  IconGrid,
+  Input,
   MoneyDisplay,
+  Select,
+  SkeletonCard,
+  SkeletonTable,
   StatusBadge,
+  Textarea,
+  WgmsLogoMark,
   formatNativeCurrency,
 } from "./index.js";
 
@@ -41,10 +59,57 @@ describe("@wgms/ui", () => {
       <Card>
         <CardHeader>
           <CardTitle>Summary</CardTitle>
+          <CardDescription>Snapshot</CardDescription>
         </CardHeader>
         <CardContent>Ready</CardContent>
+        <CardFooter>Updated</CardFooter>
       </Card>,
     );
     expect(cardHtml).toContain("Summary");
+    expect(cardHtml).toContain("Snapshot");
+    expect(cardHtml).toContain("Updated");
+  });
+
+  it("renders ported DropX UI primitives accessibly", () => {
+    expect(renderToStaticMarkup(<Avatar name="Dara Sok" />)).toContain("DS");
+    expect(renderToStaticMarkup(<Badge variant="success">Verified</Badge>)).toContain("Verified");
+    expect(renderToStaticMarkup(<Checkbox label="Confirm" defaultChecked />)).toContain("Confirm");
+    expect(renderToStaticMarkup(<Input label="Guest name" error="Required" />)).toContain(
+      'aria-invalid="true"',
+    );
+    expect(
+      renderToStaticMarkup(
+        <Select label="Currency">
+          <option value="USD">USD</option>
+        </Select>,
+      ),
+    ).toContain("Currency");
+    expect(renderToStaticMarkup(<Textarea label="Notes" />)).toContain("Notes");
+    expect(renderToStaticMarkup(<EmptyState title="No guests yet" />)).toContain("No guests yet");
+    expect(
+      renderToStaticMarkup(<GradientCard title="Verified USD" value="$150.00" variant="rose" />),
+    ).toContain("$150.00");
+    expect(
+      renderToStaticMarkup(<AnimatedProgress value={50} label="Confirmed" showValue />),
+    ).toContain('role="progressbar"');
+    expect(renderToStaticMarkup(<CircularProgress value={75} label="Completion" />)).toContain(
+      "75%",
+    );
+    expect(renderToStaticMarkup(<AnimatedCounter value={42} />)).toContain("42");
+    expect(renderToStaticMarkup(<WgmsLogoMark />)).toContain("WGMS");
+    expect(renderToStaticMarkup(<SkeletonCard />)).toContain('aria-busy="true"');
+    expect(renderToStaticMarkup(<SkeletonTable rows={2} />)).toContain('aria-busy="true"');
+    expect(
+      renderToStaticMarkup(<IconGrid items={[{ name: "Gifts", icon: <span>G</span> }]} />),
+    ).toContain("Gifts");
+    expect(
+      renderToStaticMarkup(
+        <DataTable
+          rows={[{ id: "1", name: "Sokha" }]}
+          getRowKey={(r) => r.id}
+          columns={[{ key: "name", header: "Guest", cell: (r) => r.name }]}
+        />,
+      ),
+    ).toContain("Sokha");
   });
 });

@@ -52,15 +52,15 @@ All seven acceptance groups and the separate relay exercise passed. The [task le
 
 ## G4 review record · 2026-12-21
 
-**Recommendation — keep G4 open.** Product and QA decisions are pending. This review covers the working tree on `fix/WG-S10-07-guest-invitation-email` based on `f997244`. That commit alone does not contain the reviewed changes. Record the final commit, PR and CI results before sign-off. Include the five pending migrations in File, Reporting, User, Notification and Invitation when assembling the review.
+**2026-12-22 update — conditional G4 approved for Sprint 11 testing only.** [PR #7 and both successful CI runs](WG-S10-review.md) establish the merged baseline at `1a33ac8`. Approval was given directly in the project conversation. GitHub listed zero submitted PR reviews. The five migrations were tested on disposable databases.
 
 | Task | Finding | Evidence still needed |
 | --- | --- | --- |
 | WG-S10-03 | Local file lifecycle, negative upload cases and revoked export access passed. | Owner to resume isolated storage and scanner verification. QA to review AT-12, AT-13 and AT-20 with provider evidence. |
 | WG-S10-04 | Local RabbitMQ recovery and Audit ingestion passed for event currency, platform defaults, personal preferences and notification preferences. | QA to review settings permissions and the delivery evidence. |
 | WG-S10-05 | Browser tests exercise settings and role restrictions. | Product and QA to review the workflows against AC-M19. |
-| WG-S10-06 | Four [Audit rules](../infra/monitoring/audit-alerts.yml) reference counters and readiness gauges emitted by Audit. | Engineering and Operations to close the FR-24 gaps below and provide staging alert evidence. |
-| WG-S10-07 | Seven local groups and broker recovery passed. Representative flows cover the 24 module families. | QA to reconcile the demonstration map with outstanding external checks and review the exact candidate. |
+| WG-S10-06 | Four [Audit rules](../infra/monitoring/audit-alerts.yml) and five [operations rules](../infra/monitoring/operations-alerts.yml) are checked in. | Operations to verify the trusted backup feed, staging alerts, recovery and telemetry privacy. |
+| WG-S10-07 | Nine local groups and separate five-message broker recovery passed. Representative flows cover 24 module families. | QA to reconcile the demonstration map with outstanding external checks and review the merged scope. |
 
 ### Monitoring findings
 
@@ -71,15 +71,29 @@ All seven acceptance groups and the separate relay exercise passed. The [task le
 
 ### Decision fields for WG-S10-08
 
+On 2026-12-22 Dim Sareach, acting as Product Owner and QA reviewer, approved the proposed testing exception for `1a33ac8` with the instruction “Approve conditional G4 for Sprint 11 testing only”. WG-S10-07 evidence is accepted for entry to testing. Outstanding checks retain their existing completion criteria.
+
 | Decision | State |
 | --- | --- |
-| Product scope and conditional decisions | Pending. D11 retains staff-only RSVP. AT-11 remains deferred. |
-| QA acceptance of candidate and residual risks | Pending. Attach reviewer, date, commit and evidence links. |
-| G4 and Sprint 11 entry | Open pending WG-S10-07 acceptance and recorded Product and QA decisions. |
+| Product scope and conditional decisions | Approved for testing. D11 retains staff-only RSVP. AT-11 remains deferred. |
+| QA acceptance of candidate and residual risks | Conditional on the outstanding evidence below being reviewed before G5. |
+| G4 and Sprint 11 entry | Sprint 11 testing may proceed. No authorization for later sprints or release. |
 
-## External checks before G4
+### Approved exception for testing only
+
+Use isolated fixtures in Sprint 11. Keep live integrations disabled. The following evidence is required before WG-S12-08 (G5).
+
+| Outstanding evidence | Risk while deferred | Owner |
+| --- | --- | --- |
+| Private storage and scanner, AC-M20 and AT-12/13/20 | Simulated storage cannot establish real object privacy, expiry or quarantine. | Product owner to arrange an isolated environment, QA to verify |
+| Sender domain, quota and signed delivery, AC-M08/17 | Provider acceptance and delivery to an approved test mailbox remain unconfirmed. | Product owner and QA |
+| Broker recovery, alerts, backup feed and telemetry, AC-M24 and AT-21 | Staging may miss failures or expose private fields in external telemetry. | Operations and QA |
+
+Record blocked cases separately from passing tests. This decision authorizes no deployment, purchase, live mail or provider activation.
+
+## External checks due before G5
 
 - Follow [storage verification](WG-S10-03-storage-verification.md) when the owner resumes bucket and scanner setup. Confirm expiry, quarantine, private access and revocation using the isolated provider configuration.
 - Repeat the local delivery and recovery checks in an approved staging environment with the deployment's broker permissions and monitoring. Use an isolated broker for outage exercises.
 - Operations must review alert thresholds, routing and ownership in Design §13.3. Verify alert firing and recovery in staging and check analytics and error telemetry for synthetic private markers. Local counters do not establish external delivery or redaction.
-- Product and QA review the evidence before approving G4. No live credentials or private payloads belong in the evidence.
+- Product and QA review the deferred evidence before G5. No live credentials or private payloads belong in the evidence.

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @wgms/web build",
+  "regions": ["sin1"],
+  "wgmsNotes": {
+    "rootDirectory": "apps/web",
+    "requiredServerOnlyEnvKeys": [
+      "NODE_ENV",
+      "AUTH_SECRET",
+      "AUTH_URL",
+      "API_GATEWAY_URL",
+      "BFF_SESSION_KV_URL",
+      "BFF_SESSION_KV_TOKEN",
+      "WGMS_SENTRY_ENABLED",
+      "SENTRY_DSN",
+      "WGMS_UMAMI_ENABLED",
+      "NEXT_PUBLIC_UMAMI_URL",
+      "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
+      "WGMS_RELEASE_SHA"
+    ],
+    "securityRequirements": [
+      "AUTH_URL must be HTTPS in staging/production so Auth.js sets __Secure- HttpOnly SameSite=Lax cookies.",
+      "BFF_SESSION_KV_URL (HTTPS Redis REST) and BFF_SESSION_KV_TOKEN are mandatory in hosted environments.",
+      "Never expose API_GATEWAY_URL tokens or INTERNAL_SERVICE_TOKEN via NEXT_PUBLIC_* variables."
+    ]
+  }
+}

@@ -30,6 +30,31 @@ export async function loadWeddings(fetchPage: (after?: string) => Promise<unknow
 }
 
 const count = z.int().nonnegative();
+export const collectionDates = z
+  .strictObject({ from: z.iso.date().optional(), to: z.iso.date().optional() })
+  .refine(({ from, to }) => !from || !to || from <= to);
+export type CollectionDates = Partial<Record<"from" | "to", string>>;
+
+export function dashboardLink(
+  eventId: string,
+  dates: CollectionDates,
+  metric: Unit | "pending" | "report",
+) {
+  const params = new URLSearchParams(dates);
+  if (metric === "USD" || metric === "KHR") {
+    params.set("status", "VERIFIED");
+    params.set("type", "CASH");
+    params.set("currency", metric);
+  } else if (metric === "pending") {
+    params.set("status", "PENDING");
+  }
+  return (
+    "/events/" +
+    eventId +
+    (metric === "report" ? "/reports" : "/gifts") +
+    (params.size ? "?" + params : "")
+  );
+}
 const cash = z.object({ USD: z.string().regex(/^\d+\.\d{2}$/), KHR: z.string().regex(/^\d+$/) });
 const totals = z.object({
   records: count,

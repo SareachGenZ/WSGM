@@ -11,11 +11,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
   primary:
-    "bg-[#a220b3] text-[#ffffff] shadow-xs hover:bg-[#891998] focus-visible:outline-[#a220b3] dark:bg-[#d946ef] dark:text-[#121324] dark:hover:bg-[#e879f9]",
+    "bg-gradient-to-r from-[#be185d] via-[#db2777] to-[#f472b6] text-[#ffffff] shadow-[0_8px_22px_-6px_rgba(219,39,119,0.55)] hover:brightness-105 focus-visible:outline-[#be185d] dark:from-[#e11d48] dark:via-[#ec4899] dark:to-[#f472b6] dark:text-[#ffffff] dark:focus-visible:outline-[#f472b6]",
   secondary:
-    "bg-[#37437d] text-[#ffffff] shadow-xs hover:bg-[#2b3564] focus-visible:outline-[#37437d] dark:bg-[#49579e] dark:hover:bg-[#5c6bb5]",
+    "bg-pink-900 text-white shadow-xs hover:bg-pink-950 focus-visible:outline-pink-500 dark:bg-pink-800 dark:hover:bg-pink-700",
   outline:
-    "border border-[#e4e5f3] bg-[var(--surface,#ffffff)] text-[var(--foreground,#1e2246)] hover:bg-[#f5eefe] hover:border-[#e15cf3]/50 focus-visible:outline-[#a220b3] dark:border-[#2e3256] dark:hover:bg-[#252847]",
+    "border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)] focus-visible:outline-[var(--focus-ring)]",
   danger:
     "bg-[#dc2626] text-[#ffffff] shadow-xs hover:bg-[#b91c1c] focus-visible:outline-[#dc2626]",
 };
@@ -32,6 +32,7 @@ export function Button({
   const isDisabled = Boolean(disabled || loading);
   return (
     <button
+      data-variant={variant}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}

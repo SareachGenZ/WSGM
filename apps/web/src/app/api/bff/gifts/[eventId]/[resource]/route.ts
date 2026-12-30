@@ -31,7 +31,7 @@ async function handle(req: Request, { params }: Context) {
       (key) =>
         write ||
         resource !== "list" ||
-        !["q", "cursor"].includes(key) ||
+        !["q", "cursor", "status", "type", "currency", "from", "to"].includes(key) ||
         searchParams.getAll(key).length !== 1,
     )
   )

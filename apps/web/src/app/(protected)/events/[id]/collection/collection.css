@@ -4,7 +4,7 @@
   overflow-wrap: anywhere;
 }
 .collection-view h2 {
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 .collection-view .desk-grid {
@@ -39,7 +39,7 @@
   border-radius: 1rem;
   background: var(--surface-muted);
   padding: 0.3rem 0.7rem;
-  font-size: 0.85rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .desk-state::before {
@@ -101,7 +101,7 @@
 }
 @media (max-width: 520px) {
   .collection-view table {
-    font-size: 0.85rem;
+    font-size: var(--text-xs);
   }
   .collection-view .wedding-section {
     padding: 1rem;

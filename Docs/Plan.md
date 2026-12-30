@@ -299,6 +299,8 @@ Implementation activities:
 
 **Exit criteria:** AT-12,13,20,21; file access rechecked on download; private objects and telemetry redaction verified; all 24 modules demonstrated.
 
+**Conditional G4 decision, 2026-12-22.** Product and QA authorized Sprint 11 testing only against `1a33ac8`. The [deferred verification requirements](WG-S10-07-integration.md#approved-exception-for-testing-only) remain mandatory before G5. Simulated checks do not satisfy live provider, staging or operational verification. No deployment or external activation is authorized.
+
 ### S11 — Integrated testing, security and accessibility
 
 **Gate:** G5 prerequisite  

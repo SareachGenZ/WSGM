@@ -1,5 +1,6 @@
 import { QueryClient, QueryCache, queryOptions } from "@tanstack/react-query";
 import type { Wedding, Access, Summary } from "./model";
+import type { CollectionDates, Metrics } from "./dashboard";
 
 export type EventScope = { partition: string; eventId: string | null };
 export type Choice = Pick<Summary, "id" | "title">;
@@ -57,6 +58,21 @@ export async function read<T>(partition: string, path: string, signal: AbortSign
   signal.throwIfAborted();
   return data;
 }
+export function dashboardQuery(scope: EventScope, dates: CollectionDates) {
+  return queryOptions({
+    queryKey: eventKey(scope, "dashboard", dates),
+    gcTime: 0,
+    enabled: !!scope.eventId,
+    queryFn: async ({ signal }) => {
+      if (!scope.eventId) throw new ReadError(404);
+      const params = new URLSearchParams({ view: "dashboard", ...dates });
+      const data = await read<Metrics>(scope.partition, scope.eventId + "?" + params, signal);
+      if (data.eventId !== scope.eventId) throw new ReadError(404);
+      return data;
+    },
+  });
+}
+
 export function choicesQuery(scope: EventScope) {
   return queryOptions({
     queryKey: eventKey(scope, "options"),
